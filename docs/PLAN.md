@@ -1433,6 +1433,11 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
   - **Catastro de ARBA:** las parcelas no están publicadas como datos abiertos (el catálogo de la Provincia solo
     tiene los partidos y los centros de ARBA, con CC BY 4.0). **Decisión del usuario (2026-11-28): seguir sin
     parcelas,** con los terrenos que arma el juego.
+- **2026-11-28: el 3D se ve mejor** (punto 4 de la lista): cada edificio con su color de fachada, ventanas con
+  marco en cada piso (cada ~3 m) y una puerta en la planta baja de su lado más largo (los galpones y fábricas,
+  lisos); veredas 15 cm más altas que la calle, con cordón; figuras con torso, cabeza, brazos y piernas que se
+  mueven al caminar (el zombi encorvado, con los brazos adelante). Falta: modelos de verdad (Blender), las luces de
+  las salas y los faroles, la niebla de lo no visto, el piso de arriba con escaleras.
 - **2026-11-24: pedidos del usuario para después** (anotados, no empezados):
   - *(lista armada y decidida: `docs/DARKWOOD.md`; las etapas, abajo)* **Darkwood como referencia, en la estética y en
     las mecánicas**: "la estética que vamos a buscar replicar es

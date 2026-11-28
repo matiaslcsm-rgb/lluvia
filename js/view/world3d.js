@@ -123,7 +123,8 @@
   var ROOF = { tejas: 0x8a4a3a, chapa: 0x7d8288, terraza: 0xb9b2a4 };
   function buildCity(g, mx, mz, skip) {
     var city = g.city, M = city.map, s = city.scale, U = M.unit, B = new Builder(), r = 230;
-    var wallC = C(0x9a9184), wallD = C(0x7a7266), roadC = C(0x44464c), walkC = C(0x6b6a66), parkC = C(0x456b38);
+    var roadC = C(0x44464c), walkC = C(0x7a7872), curbC = C(0x9a9890), parkC = C(0x456b38), glassC = C(0x2a3540), frameC = C(0xb9b2a4), doorC = C(0x4e3a28);
+    var FACADE = [0xa89f90, 0x9a9184, 0xb5ab98, 0x8f8a80, 0xc2b8a3, 0x9c8e7c, 0xa3a6a0, 0xb0a08a];
     // Plazas and streets.
     city.parks.forEach(function (pk) {
       var b = pk.box; if (b[2] / s < mx - r || b[0] / s > mx + r || b[3] / s < mz - r || b[1] / s > mz + r) return;
@@ -133,8 +134,14 @@
       var b = rd.box; if (b[2] / s < mx - r || b[0] / s > mx + r || b[3] / s < mz - r || b[1] / s > mz + r) return;
       for (var i = 1; i < rd.pts.length; i++) {
         var a = rd.pts[i - 1], c = rd.pts[i];
-        B.wall(a[0] / s, a[1] / s, c[0] / s, c[1] / s, rd.w / s + 3, 0, 0.02, walkC);
-        B.wall(a[0] / s, a[1] / s, c[0] / s, c[1] / s, rd.w / s, 0.02, 0.04, roadC);
+        var ax = a[0] / s, az = a[1] / s, cx = c[0] / s, cz = c[1] / s, dl = Math.hypot(cx - ax, cz - az) || 1, nx = -(cz - az) / dl, nz = (cx - ax) / dl;
+        var walk = L.cityStreet ? L.cityStreet(rd.kind)[1] : 1.5, half = rd.w / s / 2;
+        B.wall(ax, az, cx, cz, rd.w / s + 0.4, 0, 0.03, roadC); // the carriageway
+        if (walk > 0.2) [1, -1].forEach(function (sd) { // a sidewalk on each side, 15 cm up, with its curb
+          var o = sd * (half + walk / 2);
+          B.wall(ax + nx * o, az + nz * o, cx + nx * o, cz + nz * o, walk, 0, 0.15, walkC);
+          B.wall(ax + nx * sd * half, az + nz * sd * half, cx + nx * sd * half, cz + nz * sd * half, 0.18, 0, 0.16, curbC);
+        });
       }
     });
     // Trees (the real ones and the street and park trees the 2D map adds) and traffic lights.
@@ -158,10 +165,27 @@
       var row = M.buildings[i], raw = row[0], pts = [];
       for (var j = 0; j + 1 < raw.length; j += 2) pts.push([raw[j] * U, raw[j + 1] * U]);
       if (Math.hypot(pts[0][0] - mx, pts[0][1] - mz) > r) return;
-      var h = Math.max(1, row[2] || 1) * FLOOR, roofC = C(ROOF[M.roofs[row[3]]] || 0x8a8276);
+      var floors = Math.max(1, row[2] || 1), h = floors * FLOOR, roofC = C(ROOF[M.roofs[row[3]]] || 0x8a8276), kind = M.kinds[row[1]];
+      var hh = ((i + 1) * 2654435761) >>> 0, base = C(FACADE[hh % FACADE.length]), shade = base.clone().multiplyScalar(0.82);
+      // Which way is out: the sign of the footprint's area.
+      var area2 = 0; for (var q = 0; q < pts.length; q++) { var p0 = pts[q], p1 = pts[(q + 1) % pts.length]; area2 += p0[0] * p1[1] - p1[0] * p0[1]; }
+      var out = area2 > 0 ? -1 : 1, longest = -1, ll = 0;
+      for (var k = 0; k < pts.length; k++) { var e0 = pts[k], e1 = pts[(k + 1) % pts.length], el = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]); if (el > ll) { ll = el; longest = k; } }
+      var plainWall = kind === 'galpon' || kind === 'garage' || kind === 'industria';
       for (var k = 0; k < pts.length; k++) {
-        var a = pts[k], b = pts[(k + 1) % pts.length];
-        B.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], k % 2 ? wallC : wallD);
+        var a = pts[k], b = pts[(k + 1) % pts.length], ex = b[0] - a[0], ez = b[1] - a[1], len = Math.hypot(ex, ez);
+        B.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], h, b[1]], [a[0], h, a[1]], k % 2 ? base : shade);
+        if (len < 2.5 || plainWall) continue;
+        // Windows every ~3 m on each floor, a hair out of the wall; a door in the middle of the longest side.
+        var ux = ex / len, uz = ez / len, nx = -uz * out * 0.04, nz = ux * out * 0.04, n = Math.max(1, Math.floor(len / 3.2));
+        for (var f = 0; f < floors; f++) for (var w = 0; w < n; w++) {
+          var t = (w + 0.5) / n * len, door = f === 0 && k === longest && w === Math.floor(n / 2);
+          var hw = door ? 0.5 : 0.6, y0 = f * FLOOR + (door ? 0.02 : 1.0), y1 = f * FLOOR + (door ? 2.1 : 2.2);
+          var c0 = [a[0] + ux * (t - hw) + nx, a[1] + uz * (t - hw) + nz], c1 = [a[0] + ux * (t + hw) + nx, a[1] + uz * (t + hw) + nz];
+          B.quad([c0[0], y0 - 0.06, c0[1]], [c1[0], y0 - 0.06, c1[1]], [c1[0], y1 + 0.06, c1[1]], [c0[0], y1 + 0.06, c0[1]], frameC);
+          var d0 = [c0[0] + ux * 0.07 + nx * 0.5, c0[1] + uz * 0.07 + nz * 0.5], d1 = [c1[0] - ux * 0.07 + nx * 0.5, c1[1] - uz * 0.07 + nz * 0.5];
+          B.quad([d0[0], y0, d0[1]], [d1[0], y0, d1[1]], [d1[0], y1, d1[1]], [d0[0], y1, d0[1]], door ? doorC : glassC);
+        }
       }
       B.flat(pts, h, roofC);
     });
@@ -218,22 +242,45 @@
   }
 
   // ---- People and zombies ----
+  // A figure: torso, head, two arms and two legs hung from the shoulders and hips (they swing when it walks).
+  // A zombie leans forward with its arms out. Simple shapes until the Blender models.
   var GEO = null;
+  function limb(geo, mat, x, y) {
+    var pivot = new T.Group(), m = new T.Mesh(geo, mat);
+    m.position.y = -geo.parameters.height / 2; pivot.add(m); pivot.position.set(x, y, 0);
+    return pivot;
+  }
   function figure(color, zombie) {
-    if (!GEO) GEO = { body: new T.CylinderGeometry(0.22, 0.26, 1.15, 10), head: new T.SphereGeometry(0.17, 12, 10), nose: new T.BoxGeometry(0.08, 0.06, 0.14) };
-    var gr = new T.Group(), mat = new T.MeshLambertMaterial({ color: color }), skin = new T.MeshLambertMaterial({ color: zombie ? 0x8a9a6a : 0xc99b7a });
-    var body = new T.Mesh(GEO.body, mat); body.position.y = 0.6; gr.add(body);
-    var head = new T.Mesh(GEO.head, skin); head.position.y = 1.35; gr.add(head);
-    var nose = new T.Mesh(GEO.nose, skin); nose.position.set(0, 1.35, 0.17); gr.add(nose); // which way it faces
-    if (zombie) { body.rotation.x = 0.25; head.position.z = 0.15; nose.position.z = 0.32; }
-    gr.userData.mat = mat;
+    if (!GEO) GEO = { torso: new T.BoxGeometry(0.42, 0.6, 0.24), head: new T.SphereGeometry(0.15, 12, 10), arm: new T.BoxGeometry(0.11, 0.6, 0.11),
+      leg: new T.BoxGeometry(0.15, 0.8, 0.15), nose: new T.BoxGeometry(0.06, 0.05, 0.1) };
+    var gr = new T.Group(), body = new T.Group(), mat = new T.MeshLambertMaterial({ color: color }), skin = new T.MeshLambertMaterial({ color: zombie ? 0x8a9a6a : 0xc99b7a });
+    var pants = new T.MeshLambertMaterial({ color: zombie ? 0x3a3530 : 0x2e3238 });
+    var torso = new T.Mesh(GEO.torso, mat); torso.position.y = 1.1; body.add(torso);
+    var head = new T.Mesh(GEO.head, skin); head.position.y = 1.56; body.add(head);
+    var nose = new T.Mesh(GEO.nose, skin); nose.position.set(0, 1.56, 0.15); body.add(nose); // which way it faces
+    var armL = limb(GEO.arm, mat, -0.27, 1.38), armR = limb(GEO.arm, mat, 0.27, 1.38);
+    var legL = limb(GEO.leg, pants, -0.1, 0.8), legR = limb(GEO.leg, pants, 0.1, 0.8);
+    body.add(armL, armR); gr.add(body, legL, legR);
+    if (zombie) { body.rotation.x = 0.3; armL.rotation.x = armR.rotation.x = -1.3; }
+    gr.userData = { mat: mat, armL: armL, armR: armR, legL: legL, legR: legR, zombie: zombie, phase: Math.random() * 6, lx: null, lz: null };
     scene.add(gr);
     return gr;
+  }
+  // Walking: legs and arms swing as far as it moved since the last frame.
+  function stride(f, x, z) {
+    var u = f.userData, d = u.lx === null ? 0 : Math.hypot(x - u.lx, z - u.lz);
+    u.lx = x; u.lz = z;
+    u.phase += Math.min(d, 0.5) * 4.5;
+    var moving = d > 0.005, sw = moving ? Math.sin(u.phase) * 0.6 : 0;
+    u.legL.rotation.x = sw; u.legR.rotation.x = -sw;
+    if (!u.zombie) { u.armL.rotation.x = -sw * 0.8; u.armR.rotation.x = sw * 0.8; }
+    else { u.armL.rotation.x = -1.3 + sw * 0.15; u.armR.rotation.x = -1.3 - sw * 0.15; }
   }
   function place(obj, key, color, zombie, x, z, y, face, dim) {
     var f = figures.get(obj);
     if (!f) { f = figure(color, zombie); figures.set(obj, f); }
     f.position.set(x, y, z); f.rotation.y = -face + Math.PI / 2;
+    stride(f, x, z);
     f.visible = true; f.userData.mat.opacity = dim ? 0.35 : 1; f.userData.mat.transparent = !!dim;
     seen.add(obj);
   }
