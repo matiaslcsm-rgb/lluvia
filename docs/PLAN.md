@@ -1431,9 +1431,8 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
   rojo); abajo del minimapa dice la calle con el número más cercano ("Avenida Papa Francisco 4691"). En 3D hay
   árboles y semáforos. Faroles: OpenStreetMap tiene uno solo en todo San Miguel, así que siguen los del juego.
   - **Catastro de ARBA:** las parcelas no están publicadas como datos abiertos (el catálogo de la Provincia solo
-    tiene los partidos y los centros de ARBA, con CC BY 4.0). (decisión) Opciones: a) seguir sin parcelas, con
-    los terrenos que arma el juego (recomendada); b) pedirle a ARBA o al Municipio los datos y un permiso;
-    c) cargar a mano en OpenStreetMap las parcelas del barrio.
+    tiene los partidos y los centros de ARBA, con CC BY 4.0). **Decisión del usuario (2026-11-28): seguir sin
+    parcelas,** con los terrenos que arma el juego.
 - **2026-11-24: pedidos del usuario para después** (anotados, no empezados):
   - *(lista armada y decidida: `docs/DARKWOOD.md`; las etapas, abajo)* **Darkwood como referencia, en la estética y en
     las mecánicas**: "la estética que vamos a buscar replicar es
