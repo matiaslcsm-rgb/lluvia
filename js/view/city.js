@@ -804,7 +804,11 @@
     ctx.restore();
     ctx.strokeStyle = 'rgba(255,233,168,0.6)'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, size, size);
     // The street you are on (checked a few times per second: it walks the nearby streets).
-    if (!g._streetT || g.time - g._streetT > 0.5) { g._streetT = g.time; g._street = L.cityStreetAt(city, p.x, p.y); }
+    if (!g._streetT || g.time - g._streetT > 0.5) {
+      g._streetT = g.time; g._street = L.cityStreetAt(city, p.x, p.y);
+      var num = g._street ? L.cityNumberAt(city, p.x, p.y, g._street) : ''; // the house number near you (OpenStreetMap)
+      if (num) g._street += ' ' + num;
+    }
     ctx.textAlign = 'center'; ctx.font = '700 14px system-ui, sans-serif'; ctx.fillStyle = '#ffe9a8';
     ctx.fillText(g._street || (city.name || ''), x0 + size / 2, y0 + size + 20);
     if (g.explored) { ctx.font = '600 11px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,233,168,0.6)'; ctx.fillText('M: mapa', x0 + size / 2, y0 + size + 36); }
@@ -866,6 +870,29 @@
     if (p.bed) mark(p.bed.x, p.bed.y, '#9fc3e8', 'Dormiste acá');
     (g.bodies || []).forEach(function (b) { mark(b.x, b.y, '#c26a4a', 'Tu cuerpo'); });
     mark(p.x, p.y, '#ffffff', 'Vos');
+  };
+
+  // The house number nearest to you on the street you are on (OpenStreetMap, tools/apply-detail.js), or ''.
+  // The street names are compared loosely (no accents, no case, one contained in the other).
+  function plain(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  L.cityNumberAt = function (city, x, y, street) {
+    var M = city.map;
+    if (!M || !M.addrs || !M.addrs.length) return '';
+    var s = city.scale, U = M.unit, G = 60;
+    if (!M._addrGrid) {
+      M._addrGrid = new Map();
+      M.addrs.forEach(function (a) { var k = Math.floor(a[0] * U / G) + ',' + Math.floor(a[1] * U / G); (M._addrGrid.get(k) || M._addrGrid.set(k, []).get(k)).push(a); });
+    }
+    var mx = x / s, my = y / s, st = plain(street), best = null, bd = 45;
+    for (var gx = Math.floor(mx / G) - 1; gx <= Math.floor(mx / G) + 1; gx++) for (var gy = Math.floor(my / G) - 1; gy <= Math.floor(my / G) + 1; gy++) {
+      (M._addrGrid.get(gx + ',' + gy) || []).forEach(function (a) {
+        var as = plain(a[3]);
+        if (st && as.indexOf(st) < 0 && st.indexOf(as) < 0) return;
+        var d = Math.hypot(a[0] * U - mx, a[1] * U - my);
+        if (d < bd) { bd = d; best = a; }
+      });
+    }
+    return best ? best[2] : '';
   };
 
   // Street names under you, for the HUD.

@@ -1425,6 +1425,15 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
   no se ve. V vuelve al 2D. Probado: dentro de la Catedral y caminando una cuadra. Lo que se nota que falta en
   primera persona: fachadas con ventanas y puertas (hoy los edificios son bloques lisos), veredas con árboles y
   faroles, personas y zombis con más forma, y animaciones. (decisión del usuario después de probarla: si sigue.)
+- **2026-11-28: más detalle de OpenStreetMap** (punto 3 de la lista). `tools/apply-detail.js` suma al mapa, sin
+  rearmarlo: 701 árboles reales, 166 semáforos y 2.672 números de casa con su calle. Los árboles reales se suman
+  a los que pone el juego en veredas y plazas; los semáforos se ven en las esquinas (apagados, sin luz, uno en
+  rojo); abajo del minimapa dice la calle con el número más cercano ("Avenida Papa Francisco 4691"). En 3D hay
+  árboles y semáforos. Faroles: OpenStreetMap tiene uno solo en todo San Miguel, así que siguen los del juego.
+  - **Catastro de ARBA:** las parcelas no están publicadas como datos abiertos (el catálogo de la Provincia solo
+    tiene los partidos y los centros de ARBA, con CC BY 4.0). (decisión) Opciones: a) seguir sin parcelas, con
+    los terrenos que arma el juego (recomendada); b) pedirle a ARBA o al Municipio los datos y un permiso;
+    c) cargar a mano en OpenStreetMap las parcelas del barrio.
 - **2026-11-24: pedidos del usuario para después** (anotados, no empezados):
   - *(lista armada y decidida: `docs/DARKWOOD.md`; las etapas, abajo)* **Darkwood como referencia, en la estética y en
     las mecánicas**: "la estética que vamos a buscar replicar es

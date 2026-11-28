@@ -136,7 +136,7 @@
       land: M.landuse.map(function (r) { var p = pts(r[2]); return { cls: r[0], p: p, b: box(p) }; }),
       water: M.water.map(function (r) { var p = pts(r[2]); return { cls: r[0], p: p, b: box(p), closed: p.length > 3 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1] }; }),
       rail: M.rail.map(function (r) { var p = pts(r[2]); return { p: p, b: box(p) }; }),
-      trees: [], crossings: []
+      trees: [], crossings: [], signals: []
     };
     // Chunks of 100 m.
     var CH = 100, cols = Math.ceil(M.w / CH), rows = Math.ceil(M.h / CH), chunks = [];
@@ -178,6 +178,11 @@
         }
       }
     });
+    // Real trees and traffic lights (OpenStreetMap, tools/apply-detail.js).
+    var RT = M.trees || [];
+    for (var ti = 0; ti + 1 < RT.length; ti += 2) { var rt = { x: RT[ti] * U, y: RT[ti + 1] * U, r: 2.6 + rnd() * 1.4, s: rnd(), real: true }; P.trees.push(rt); put('trees', rt, [rt.x - 5, rt.y - 5, rt.x + 5, rt.y + 5]); }
+    var SG = M.signals || [];
+    for (var si = 0; si + 1 < SG.length; si += 2) P.signals.push({ x: SG[si] * U, y: SG[si + 1] * U });
     // Trees in the parks.
     P.parks.forEach(function (pk) {
       if (pk.kind === 'square' || pk.kind === 'plaza' || pk.kind === 'pitch') return;
@@ -298,6 +303,15 @@
         for (var o = -c.w / 2 + 0.6; o < c.w / 2 - 0.4; o += 1.1) ctx.fillRect(-1.5, o, 3, 0.55);
         ctx.restore();
       });
+      // Traffic lights (OpenStreetMap): a dark post with its three lights, off (no power) but one still red.
+      P.signals.forEach(function (sg) {
+        if (sg.x < vb[0] - 5 || sg.x > vb[2] + 5 || sg.y < vb[1] - 5 || sg.y > vb[3] + 5) return;
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(sg.x - 0.2, sg.y - 0.2, 0.9, 0.5);
+        ctx.fillStyle = '#26282c'; ctx.fillRect(sg.x - 0.3, sg.y - 0.75, 0.6, 1.5);
+        ctx.fillStyle = '#7a2a24'; ctx.beginPath(); ctx.arc(sg.x, sg.y - 0.45, 0.16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#3a3a2c'; ctx.beginPath(); ctx.arc(sg.x, sg.y, 0.16, 0, Math.PI * 2); ctx.arc(sg.x, sg.y + 0.45, 0.16, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = 'rgba(245,245,240,0.85)';
     }
     // Railway: ballast, sleepers, rails.
     P.rail.forEach(function (r) {

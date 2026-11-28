@@ -137,6 +137,21 @@
         B.wall(a[0] / s, a[1] / s, c[0] / s, c[1] / s, rd.w / s, 0.02, 0.04, roadC);
       }
     });
+    // Trees (the real ones and the street and park trees the 2D map adds) and traffic lights.
+    var P = L.mapdraw && L.mapdraw.prepare ? L.mapdraw.prepare(M) : null, trunkC = C(0x4a3a2a), leafA = C(0x2f5527), leafB = C(0x3a6a2c), poleC = C(0x26282c);
+    if (P) {
+      P.trees.forEach(function (tr) {
+        if (Math.abs(tr.x - mx) > r || Math.abs(tr.y - mz) > r) return;
+        B.wall(tr.x - 0.15, tr.y, tr.x + 0.15, tr.y, 0.3, 0, 2.6, trunkC);
+        var cr = tr.r * 0.8;
+        B.wall(tr.x - cr, tr.y, tr.x + cr, tr.y, cr * 2, 2.2, 2.2 + cr * 1.6, tr.s < 0.5 ? leafA : leafB);
+      });
+      P.signals.forEach(function (sg) {
+        if (Math.abs(sg.x - mx) > r || Math.abs(sg.y - mz) > r) return;
+        B.wall(sg.x - 0.06, sg.y, sg.x + 0.06, sg.y, 0.12, 0, 3.2, poleC);
+        B.wall(sg.x - 0.18, sg.y, sg.x + 0.18, sg.y, 0.3, 3.2, 4.1, poleC);
+      });
+    }
     // Buildings: walls up to their floors, the roof on top.
     buildingsNear(city, mx, mz, r).forEach(function (i) {
       if (i === skip) return;
