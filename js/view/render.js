@@ -794,6 +794,12 @@
     }
 
     // ---- HUD ----
+    // First person (js/view/world3d.js): a small sight in the middle, where you shoot.
+    if (only3d && L.view3d.fp) {
+      ctx.strokeStyle = 'rgba(255,240,200,0.8)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(W / 2 - 8, H / 2); ctx.lineTo(W / 2 - 3, H / 2); ctx.moveTo(W / 2 + 3, H / 2); ctx.lineTo(W / 2 + 8, H / 2);
+      ctx.moveTo(W / 2, H / 2 - 8); ctx.lineTo(W / 2, H / 2 - 3); ctx.moveTo(W / 2, H / 2 + 3); ctx.lineTo(W / 2, H / 2 + 8); ctx.stroke();
+    }
     var need = L.xpToNext(p.level);
     if (g.city) quietHud(ctx, g, p, need);
     else {

@@ -52,6 +52,7 @@
       // In 3D (js/view/world3d.js) the mouse points at the floor through the camera.
       var at3 = L.view3d && L.view3d.on && g.city ? L.view3d.pick(g, mouse.x, mouse.y, canvas.width, canvas.height) : null;
       if (at3) { v.aimX = at3.x; v.aimY = at3.y; }
+      if (L.view3d && L.view3d.on && L.view3d.fp && g.city) L.view3d.fpInput(g, v); // first person: move and aim where you look
       v.fire = mouse.down;
       v.aiming = mouse.right; // right button: aim, standing still
       v.slot1 = L.input.key('Digit1'); // the gun
@@ -218,6 +219,7 @@
     else if (L.ui.current === 'craft' && n !== undefined) L.ui.craftPick(n);
     else if (e.code === 'F2') { e.preventDefault(); toggleDebug(); }
     else if (e.code === 'KeyV' && match && game().city && !L.ui.current && L.view3d) L.view3d.toggle(); // the 3D trial
+    else if (e.code === 'KeyC' && match && game().city && !L.ui.current && L.view3d) L.view3d.toggleFp(game()); // first person (trial)
     else if (e.code === 'KeyJ' && (!L.ui.current || L.ui.current === 'journal')) toggleJournal();
     else if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
     else if ((e.code === 'KeyQ' || e.code === 'KeyE') && match && match.betting && !paused) bet(e.code === 'KeyQ' ? 0 : 1);

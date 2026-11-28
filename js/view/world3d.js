@@ -6,8 +6,11 @@
 (function (L) {
   'use strict';
 
-  var V = L.view3d = { on: false, dist: 26, tilt: 58 };
-  var T = null, R = null, scene, cam, cv, sun, hemi, flash, ground, cityMesh = null, cityAt = null, houseMesh = null, houseKey = '';
+  // fp: first person (C; the user's list, 2026-11-28: "una prueba de primera persona, entrar a una casa y caminar una
+  // cuadra"): the camera at your eyes, the mouse looks (yaw: where you face, as the aim; pitch: up and down).
+  var V = L.view3d = { on: false, dist: 26, tilt: 58, fp: false, yaw: 0, pitch: 0 };
+  var T = null, R = null, scene, cam, cv, sun, hemi, flash, ground, cityMesh = null, cityAt = null, houseMesh = null, ceilMesh = null, houseKey = '';
+  var EYE = 1.6, LOOK = 0.0022; // meters; radians per pixel of mouse
   var bgrid = null, figures = new Map(), seen = new Set();
   var FLOOR = 3; // meters per floor
 
@@ -35,9 +38,37 @@
   V.toggle = function () {
     if (!init()) { L.ui.flash && L.ui.flash('No se pudo cargar el 3D.'); return false; }
     V.on = !V.on;
+    if (!V.on) { V.fp = false; unlock(); }
     cv.style.display = V.on ? 'block' : 'none';
-    if (L.ui.flash) L.ui.flash(V.on ? 'Vista 3D (V para volver al 2D) · rueda: acercar' : 'Vista 2D');
+    if (L.ui.flash) L.ui.flash(V.on ? 'Vista 3D (V para volver al 2D, C: primera persona) · rueda: acercar' : 'Vista 2D');
     return V.on;
+  };
+  // C: first person on and off (it turns the 3D on if it was off).
+  function game() { return document.getElementById('game'); }
+  function lock() { var c = game(); if (c && c.requestPointerLock && document.pointerLockElement !== c) try { c.requestPointerLock(); } catch (e) {} }
+  function unlock() { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); }
+  V.toggleFp = function (g) {
+    if (!init()) return false;
+    if (!V.on) { V.on = true; cv.style.display = 'block'; }
+    V.fp = !V.fp;
+    if (V.fp) { var p = g.player; V.yaw = p.aim !== undefined ? p.aim : 0; V.pitch = 0; lock(); }
+    else unlock();
+    if (L.ui.flash) L.ui.flash(V.fp ? 'Primera persona: el mouse mira, WASD camina, clic dispara (C para salir, Esc suelta el mouse)' : 'Vista 3D desde arriba');
+    return V.fp;
+  };
+  addEventListener('mousemove', function (e) {
+    if (!V.fp || document.pointerLockElement !== game()) return;
+    V.yaw += e.movementX * LOOK;
+    V.pitch = Math.max(-1.2, Math.min(1.2, V.pitch - e.movementY * LOOK));
+  });
+  addEventListener('mousedown', function (e) { if (V.fp && e.target === game() && document.pointerLockElement !== game()) lock(); });
+  // First person: WASD moves where you look, and you aim straight ahead (js/view/main.js calls this).
+  V.fpInput = function (g, v) {
+    var p = g.player, s = g.city.scale, a = V.yaw, fw = -(v.y || 0), st = v.x || 0;
+    v.x = fw * Math.cos(a) - st * Math.sin(a);
+    v.y = fw * Math.sin(a) + st * Math.cos(a);
+    v.aimX = p.x + Math.cos(a) * 10 * s; v.aimY = p.y + Math.sin(a) * 10 * s;
+    return v;
   };
 
   // ---- Building one piece of geometry from many shapes ----
@@ -126,7 +157,7 @@
   // ---- The house you are in, inside, on your floor ----
   function buildHouse(g, plan, fl) {
     var s = plan.scale, B = new Builder(), y0 = fl * FLOOR, level = L.planLevel(plan, fl), bar = g.barricades || {};
-    var floorC = C(0xb3a58a), wallC = C(0xd8d0c0), outC = C(0x9a9184), woodC = C(0x7a5a3a), tallC = C(0x6e5a44), lowC = C(0x8f7a5c), doorC = C(0x5e432a);
+    var floorC = C(0x8a7d66), wallC = C(0xc9c0ae), outC = C(0x9a9184), woodC = C(0x7a5a3a), tallC = C(0x6e5a44), lowC = C(0x8f7a5c), doorC = C(0x5e432a);
     B.flat(plan.outline.map(function (q) { return [q[0] / s, q[1] / s]; }), y0 + 0.03, floorC);
     // Inner walls.
     var walls = fl ? (level.wallsPx || []) : plan.wallsPx;
@@ -164,6 +195,11 @@
     });
     if (houseMesh) { scene.remove(houseMesh); houseMesh.geometry.dispose(); }
     houseMesh = B.mesh(); scene.add(houseMesh);
+    // A ceiling, seen only in first person.
+    var Cb = new Builder();
+    Cb.flat(plan.outline.map(function (q) { return [q[0] / s, q[1] / s]; }), y0 + 2.75, C(0xcfc6b4));
+    if (ceilMesh) { scene.remove(ceilMesh); ceilMesh.geometry.dispose(); }
+    ceilMesh = Cb.mesh(); scene.add(ceilMesh);
   }
 
   // ---- People and zombies ----
@@ -195,11 +231,14 @@
     // The house you are in (drawn inside) and the city around (rebuilt when you walk far or go in or out).
     var here = L.planHere ? L.planHere(city, p) : null, fl = p.floor || 0, hk = here ? here.index + ':' + fl + ':' + JSON.stringify(g.barricades || {}).length : '';
     if (!cityAt || Math.hypot(px - cityAt.x, pz - cityAt.z) > 90 || cityAt.skip !== (here ? here.index : -1)) { buildCity(g, px, pz, here ? here.index : -1); cityAt = { x: px, z: pz, skip: here ? here.index : -1 }; }
-    if (hk !== houseKey) { houseKey = hk; if (here) buildHouse(g, here, fl); else if (houseMesh) { scene.remove(houseMesh); houseMesh = null; } }
+    if (hk !== houseKey) { houseKey = hk; if (here) buildHouse(g, here, fl); else { if (houseMesh) { scene.remove(houseMesh); houseMesh = null; } if (ceilMesh) { scene.remove(ceilMesh); ceilMesh = null; } } }
+    if (ceilMesh) ceilMesh.visible = V.fp;
+    if (L.ui.current && V.fp) unlock(); // a window open: the mouse is yours
     // People, zombies, you.
     seen.clear();
-    var aim = p.aim !== undefined ? p.aim : Math.atan2(p.dirY || 0, p.dirX || 1);
+    var aim = V.fp ? V.yaw : p.aim !== undefined ? p.aim : Math.atan2(p.dirY || 0, p.dirX || 1);
     place(p, 'p', 0x4d5646, false, px, pz, py, aim, false);
+    if (V.fp) figures.get(p).visible = false; // you don't see yourself
     // Only what you see (as in 2D: your cone, nothing in between, as far as the light lets you; js/sight.js).
     var reach = L.sightReach ? L.sightReach(g) : Infinity;
     var sees = L.canSee && L.data.sight ? function (x, y, f) { return L.canSee(city, p, aim, x, y, f) && (Math.hypot(x - p.x, y - p.y) <= reach || (L.lightAt && L.lightAt(g, x, y, f) > 0.35)); } : function () { return true; };
@@ -222,11 +261,19 @@
     var fon = p.flashlight && p.flashlight.on;
     flash.intensity = fon ? 2.2 : 0;
     flash.position.set(px, py + 1.4, pz);
-    flash.target.position.set(px + Math.cos(aim) * 10, py + 0.2, pz + Math.sin(aim) * 10);
+    flash.target.position.set(px + Math.cos(aim) * 10, py + (V.fp ? EYE + Math.sin(V.pitch) * 10 : 0.2), pz + Math.sin(aim) * 10);
     // The camera: behind and above, looking north, as the 2D one (WASD moves the same way).
-    var tl = V.tilt * Math.PI / 180;
-    cam.position.set(px, py + V.dist * Math.sin(tl), pz + V.dist * Math.cos(tl));
-    cam.lookAt(px, py + 0.8, pz);
+    if (V.fp) {
+      // At your eyes, looking where you face.
+      if (cam.fov !== 72) { cam.fov = 72; cam.updateProjectionMatrix(); }
+      cam.position.set(px, py + EYE, pz);
+      cam.lookAt(px + Math.cos(V.yaw) * Math.cos(V.pitch), py + EYE + Math.sin(V.pitch), pz + Math.sin(V.yaw) * Math.cos(V.pitch));
+    } else {
+      if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
+      var tl = V.tilt * Math.PI / 180;
+      cam.position.set(px, py + V.dist * Math.sin(tl), pz + V.dist * Math.cos(tl));
+      cam.lookAt(px, py + 0.8, pz);
+    }
     R.render(scene, cam);
   };
 

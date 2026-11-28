@@ -1419,6 +1419,12 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
   - Ojo: `tools/raw/` en esta PC está incompleto (el mapa se armó en la otra, con más edificios y el terreno).
     `tools/bake-map.js` también usa las alturas si están, pero hay que rearmar en la PC que tiene los datos
     completos; si se rearma, después correr `node tools/apply-heights.js` (o el bake ya las toma).
+- **2026-11-28: prueba de primera persona (C),** punto 2 de la lista del usuario. Con C la cámara va a la altura de
+  los ojos: el mouse mira (el navegador lo "atrapa"; Esc lo suelta, un clic lo vuelve a atrapar), W camina hacia
+  donde mirás, A y D de costado, el clic dispara al centro (hay una mira). Adentro de una casa hay techo; tu figura
+  no se ve. V vuelve al 2D. Probado: dentro de la Catedral y caminando una cuadra. Lo que se nota que falta en
+  primera persona: fachadas con ventanas y puertas (hoy los edificios son bloques lisos), veredas con árboles y
+  faroles, personas y zombis con más forma, y animaciones. (decisión del usuario después de probarla: si sigue.)
 - **2026-11-24: pedidos del usuario para después** (anotados, no empezados):
   - *(lista armada y decidida: `docs/DARKWOOD.md`; las etapas, abajo)* **Darkwood como referencia, en la estética y en
     las mecánicas**: "la estética que vamos a buscar replicar es
