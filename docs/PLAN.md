@@ -1438,6 +1438,12 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
   lisos); veredas 15 cm más altas que la calle, con cordón; figuras con torso, cabeza, brazos y piernas que se
   mueven al caminar (el zombi encorvado, con los brazos adelante). Falta: modelos de verdad (Blender), las luces de
   las salas y los faroles, la niebla de lo no visto, el piso de arriba con escaleras.
+- **2026-11-28: modelos en Blender.** Con permiso del usuario se bajó Blender 4.5 LTS portátil (400 MB, de
+  blender.org, verificado con su huella) a `D:\MattBox\Herramientaslender`. Los modelos se hacen con scripts
+  (`tools/models/`, cómo y estilo en `docs/MODELOS.md`). Primero: el **zombi**, con esqueleto y tres animaciones
+  (quieto, caminar, golpe), exportado a `models/zombi.glb` (68 KB); en el 3D los zombis ya lo usan. Para cargarlo,
+  three.js pasó a la versión r147 (la última con el cargador de modelos como script clásico). Siguen: la persona
+  (vos y los sobrevivientes), los muebles y los autos.
 - **2026-11-24: pedidos del usuario para después** (anotados, no empezados):
   - *(lista armada y decidida: `docs/DARKWOOD.md`; las etapas, abajo)* **Darkwood como referencia, en la estética y en
     las mecánicas**: "la estética que vamos a buscar replicar es

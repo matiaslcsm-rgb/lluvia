@@ -12,6 +12,39 @@
   var T = null, R = null, scene, cam, cv, sun, hemi, flash, ground, cityMesh = null, cityAt = null, houseMesh = null, ceilMesh = null, houseKey = '';
   var EYE = 1.6, LOOK = 0.0022; // meters; radians per pixel of mouse
   var bgrid = null, figures = new Map(), seen = new Set();
+  // Models made in Blender (tools/models/, models/*.glb): loaded once; the figures use them when they are ready.
+  var MODELS = {}, lastT = 0;
+  function loadModel(name) {
+    if (MODELS[name] || !T.GLTFLoader) return;
+    MODELS[name] = { ready: false };
+    var tag = document.querySelector('script[src*="world3d.js"]'), v = tag && tag.src.split('?v=')[1];
+    new T.GLTFLoader().load('models/' + name + '.glb' + (v ? '?v=' + v : ''), function (gl) {
+      gl.scene.traverse(function (o) { if (o.isMesh) { o.frustumCulled = false; } });
+      MODELS[name] = { ready: true, scene: gl.scene, clips: gl.animations };
+      figures.forEach(function (f) { scene.remove(f); }); figures.clear(); // redo the figures with the model
+    }, undefined, function () { MODELS[name] = { ready: false, failed: true }; });
+  }
+  // A figure from a model: its own copy of the skeleton, an animation player and its clips by name.
+  function modelFigure(name) {
+    var md = MODELS[name];
+    if (!md || !md.ready || !T.SkeletonUtils) return null;
+    var gr = T.SkeletonUtils.clone(md.scene), mixer = new T.AnimationMixer(gr), acts = {};
+    md.clips.forEach(function (c) { acts[c.name] = mixer.clipAction(c); });
+    var first = acts.quieto || acts[Object.keys(acts)[0]];
+    if (first) first.play();
+    gr.userData = { model: true, mixer: mixer, acts: acts, cur: first ? first._clip.name : '', phase: Math.random() * 6, lx: null, lz: null };
+    if (first) first.time = Math.random() * first._clip.duration; // not all in step
+    scene.add(gr);
+    return gr;
+  }
+  function play(f, name) {
+    var u = f.userData, next = u.acts[name];
+    if (!next || u.cur === name) return;
+    var prev = u.acts[u.cur];
+    next.reset().play();
+    if (prev) prev.crossFadeTo(next, 0.25, false);
+    u.cur = name;
+  }
   var FLOOR = 3; // meters per floor
 
   function init() {
@@ -267,21 +300,23 @@
     return gr;
   }
   // Walking: legs and arms swing as far as it moved since the last frame.
-  function stride(f, x, z) {
+  function stride(f, x, z, near, dt) {
     var u = f.userData, d = u.lx === null ? 0 : Math.hypot(x - u.lx, z - u.lz);
     u.lx = x; u.lz = z;
+    if (u.model) { play(f, near ? 'golpe' : d > 0.003 ? 'caminar' : 'quieto'); u.mixer.update(dt); return; }
     u.phase += Math.min(d, 0.5) * 4.5;
     var moving = d > 0.005, sw = moving ? Math.sin(u.phase) * 0.6 : 0;
     u.legL.rotation.x = sw; u.legR.rotation.x = -sw;
     if (!u.zombie) { u.armL.rotation.x = -sw * 0.8; u.armR.rotation.x = sw * 0.8; }
     else { u.armL.rotation.x = -1.3 + sw * 0.15; u.armR.rotation.x = -1.3 - sw * 0.15; }
   }
-  function place(obj, key, color, zombie, x, z, y, face, dim) {
+  function place(obj, key, color, zombie, x, z, y, face, dim, near, dt) {
     var f = figures.get(obj);
-    if (!f) { f = figure(color, zombie); figures.set(obj, f); }
+    if (!f) { f = (zombie && modelFigure('zombi')) || figure(color, zombie); figures.set(obj, f); }
     f.position.set(x, y, z); f.rotation.y = -face + Math.PI / 2;
-    stride(f, x, z);
-    f.visible = true; f.userData.mat.opacity = dim ? 0.35 : 1; f.userData.mat.transparent = !!dim;
+    stride(f, x, z, near, dt);
+    f.visible = true;
+    if (f.userData.mat) { f.userData.mat.opacity = dim ? 0.35 : 1; f.userData.mat.transparent = !!dim; }
     seen.add(obj);
   }
 
@@ -297,9 +332,11 @@
     if (ceilMesh) ceilMesh.visible = V.fp;
     if (L.ui.current && V.fp) unlock(); // a window open: the mouse is yours
     // People, zombies, you.
+    loadModel('zombi');
+    var now = performance.now(), fdt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 1 / 60; lastT = now;
     seen.clear();
     var aim = V.fp ? V.yaw : p.aim !== undefined ? p.aim : Math.atan2(p.dirY || 0, p.dirX || 1);
-    place(p, 'p', 0x4d5646, false, px, pz, py, aim, false);
+    place(p, 'p', 0x4d5646, false, px, pz, py, aim, false, false, fdt);
     if (V.fp) figures.get(p).visible = false; // you don't see yourself
     // Only what you see (as in 2D: your cone, nothing in between, as far as the light lets you; js/sight.js).
     var reach = L.sightReach ? L.sightReach(g) : Infinity;
@@ -307,11 +344,12 @@
     g.enemies.forEach(function (e) {
       if (e.dead) return;
       if (Math.hypot(e.x / s - px, e.y / s - pz) > 70 || !sees(e.x, e.y, e.floor || 0)) return;
-      place(e, 'e', 0x5a3a3a, true, e.x / s, e.y / s, (e.floor || 0) * FLOOR, e.face !== undefined ? e.face : Math.atan2(p.y - e.y, p.x - e.x), (e.floor || 0) !== fl);
+      var hit = Math.hypot(e.x - p.x, e.y - p.y) < e.r + p.r + 0.3 * s && (e.floor || 0) === fl; // touching you: it swipes
+      place(e, 'e', 0x5a3a3a, true, e.x / s, e.y / s, (e.floor || 0) * FLOOR, e.face !== undefined ? e.face : Math.atan2(p.y - e.y, p.x - e.x), (e.floor || 0) !== fl, hit, fdt);
     });
     (g.people || []).forEach(function (q) {
       if (q.dead || q.mode === 'travel' || Math.hypot(q.x / s - px, q.y / s - pz) > 70 || !sees(q.x, q.y, q.floor || 0)) return;
-      place(q, 'q', parseInt((q.coat || '#6a5a48').slice(1), 16), false, q.x / s, q.y / s, (q.floor || 0) * FLOOR, Math.atan2(q.dirY || 0, q.dirX || 1), (q.floor || 0) !== fl);
+      place(q, 'q', parseInt((q.coat || '#6a5a48').slice(1), 16), false, q.x / s, q.y / s, (q.floor || 0) * FLOOR, Math.atan2(q.dirY || 0, q.dirX || 1), (q.floor || 0) !== fl, false, fdt);
     });
     figures.forEach(function (f, obj) { if (!seen.has(obj)) { if (obj.dead || obj.gone || obj.mode === 'travel') { scene.remove(f); figures.delete(obj); } else f.visible = false; } });
     // Light: day and night, the flashlight.

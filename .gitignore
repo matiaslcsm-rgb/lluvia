@@ -1,2 +1,4 @@
 tools/raw/
 tools/geo/node_modules/
+tools/models/previews/
+tools/models/__pycache__/
