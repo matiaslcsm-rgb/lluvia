@@ -1407,6 +1407,18 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
   (`?v=...`), y antes de cada subida se corre `node tools/version.js`.
   Pero seguía en negro: la pantalla del 3D había quedado por encima del menú de inicio (un orden de capas mal
   puesto en style.css). Arreglado y probado con clics de verdad, no por código.
+- **2026-11-28: alturas reales de los edificios** (lista del usuario: primero esto, después una prueba en primera
+  persona, después el catastro y más detalle de OpenStreetMap). Antes, de 118.532 edificios solo 58 tenían pisos
+  de verdad. Fuente: Google Open Buildings 2.5D Temporal, 2023 (CC BY 4.0, crédito anotado en el mapa): un mapa de
+  alturas medido desde satélite, de unos 4 m. Los archivos de Google pesan 1,5 GB cada uno (son 4 sobre San
+  Miguel); `tools/geo/heights.mjs` lee solo la parte del partido y a 4 m, directo de su servidor (unos 150 MB).
+  `tools/apply-heights.js` le pone la altura al mapa ya armado, sin rearmarlo: a 81.516 edificios que estaban
+  estimados (quedan 36.958 sin dato, casi todos casas chicas y galpones). Pisos = altura / 3 m; galpones, iglesias,
+  fábricas y estaciones siguen de un piso alto. Ahora hay 4.562 de 3 pisos, 550 de 4, 147 de 5 y 303 de 6 o más
+  (antes eran 64, 13, 20 y 107).
+  - Ojo: `tools/raw/` en esta PC está incompleto (el mapa se armó en la otra, con más edificios y el terreno).
+    `tools/bake-map.js` también usa las alturas si están, pero hay que rearmar en la PC que tiene los datos
+    completos; si se rearma, después correr `node tools/apply-heights.js` (o el bake ya las toma).
 - **2026-11-24: pedidos del usuario para después** (anotados, no empezados):
   - *(lista armada y decidida: `docs/DARKWOOD.md`; las etapas, abajo)* **Darkwood como referencia, en la estética y en
     las mecánicas**: "la estética que vamos a buscar replicar es

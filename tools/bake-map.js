@@ -163,12 +163,47 @@ places.forEach((p, pi) => {
   const cand = grid.get(Math.floor(p.x / G) + ',' + Math.floor(p.y / G)) || [];
   for (const i of cand) if (inside(B[i].pts, p.x, p.y)) { p.b = i; if (!B[i].place) B[i].place = pi; break; }
 });
-let estimated = 0;
+// Real heights (tools/geo/heights.mjs: Google Open Buildings 2.5D, 2023, 4 m cells): the median height of the
+// building's cells that have a building, if enough of the footprint is covered. Null when there is no data.
+const HG = (() => {
+  const meta = path.join(RAW, 'ob25d', 'heights.json');
+  if (!fs.existsSync(meta)) return null;
+  const m = JSON.parse(fs.readFileSync(meta, 'utf8')), buf = fs.readFileSync(path.join(RAW, 'ob25d', 'heights.bin'));
+  return { cell: m.cell, cols: m.cols, rows: m.rows, v: new Float32Array(buf.buffer, buf.byteOffset, m.cols * m.rows) };
+})();
+function measuredHeight(b) {
+  if (!HG) return 0;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  b.pts.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  const c = HG.cell, hs = [];
+  let n = 0;
+  for (let gy = Math.floor(y0 / c); gy <= Math.floor(y1 / c); gy++) for (let gx = Math.floor(x0 / c); gx <= Math.floor(x1 / c); gx++) {
+    if (gx < 0 || gy < 0 || gx >= HG.cols || gy >= HG.rows || !inside(b.pts, (gx + 0.5) * c, (gy + 0.5) * c)) continue;
+    n++;
+    const v = HG.v[gy * HG.cols + gx];
+    if (v > 0) hs.push(v);
+  }
+  if (!n) { const v = HG.v[Math.floor(b.cy / c) * HG.cols + Math.floor(b.cx / c)]; return v > 0 ? v : 0; } // smaller than a cell
+  if (hs.length < Math.max(1, n * 0.3)) return 0;
+  hs.sort((a, b2) => a - b2);
+  return hs[Math.floor(hs.length / 2)];
+}
+const FLOOR_M = 3; // meters per floor
+let estimated = 0, fromHeight = 0;
 B.forEach((b) => {
   const t = b.tags || {}, place = b.place !== undefined ? places[b.place] : null, h = hash(b.id);
   b.kind = kindFrom(b.cls + ' ' + (t.building || '') + ' ' + (t.amenity || '') + ' ' + (t.shop ? 'shop' : ''), place && place.cat, b.a);
   const dist = Math.hypot(b.cx - px, b.cy - py);
   let floors = +t['building:levels'] || b.floors, est = !floors;
+  // No floors in the data: the measured height, if any (a tall one-room building stays one floor).
+  if (!floors) {
+    const mh = measuredHeight(b);
+    if (mh > 0) {
+      const oneRoom = b.kind === 'galpon' || b.kind === 'garage' || b.kind === 'industria' || b.kind === 'iglesia' || b.kind === 'estacion';
+      floors = oneRoom ? 1 : Math.max(1, Math.round(mh / FLOOR_M));
+      est = false; fromHeight++;
+    }
+  }
   if (!floors) {
     if (b.kind === 'galpon' || b.kind === 'garage' || b.kind === 'industria' || b.kind === 'iglesia' || b.kind === 'estacion') floors = 1;
     else if (b.kind === 'edificio') floors = 4 + Math.floor(h * 7);
@@ -229,7 +264,7 @@ fs.writeFileSync(OUT, header + '(function (L) {\n  L.data = L.data || {};\n  L.d
 const kc = {}; B.forEach((b) => { kc[b.kind] = (kc[b.kind] || 0) + 1; });
 const fc = {}; B.forEach((b) => { const k = b.floors > 5 ? '6+' : b.floors; fc[k] = (fc[k] || 0) + 1; });
 console.log(path.relative(process.cwd(), OUT), (fs.statSync(OUT).size / 1048576).toFixed(1) + ' MB');
-console.log('edificios', B.length, '(estimados', estimated + ')', 'lugares', places.length, 'en edificios', places.filter((p) => p.b !== undefined).length);
+console.log('edificios', B.length, '(estimados', estimated + ', con altura medida', fromHeight + ')', 'lugares', places.length, 'en edificios', places.filter((p) => p.b !== undefined).length);
 console.log('tipos', JSON.stringify(kc));
 console.log('pisos', JSON.stringify(fc), 'con sótano', B.filter((b) => b.basement).length);
 console.log('calles', roads.length, 'plazas', parks.length, 'uso del suelo', map.landuse.length, 'agua', map.water.length, 'tren', map.rail.length,
