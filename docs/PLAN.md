@@ -1461,6 +1461,12 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
     OpenStreetMap (171 tramos, 40 andenes, 21 estaciones), en 2D y en 3D (balasto y rieles).
   - **Carteles de calle** en cada esquina, con el nombre real de las dos calles (azules con letras blancas), en 3D.
   - Árboles más altos y menos cuadrados.
+  - **Material para mostrar** (respuesta 3 a): capturas y un video de 12 s que gira sobre la plaza y termina en la
+    Catedral, armados con `tools/capture-server.js` (un servidor local que guarda los cuadros que manda el juego) y
+    `tools/models/video.py` (Blender los une en MP4). En el 3D, `Lluvia.view3d.cinema` (sin interiores abiertos ni
+    tu figura) y `Lluvia.view3d.cam` (cámara puesta a mano) sirven para esas tomas. Con eso se armó una página de
+    presentación (privada hasta que el usuario la comparta): video, números de la ciudad, fotos, el juego en corto y
+    qué gente se busca, con los créditos de los datos abiertos.
 - **2026-11-24: pedidos del usuario para después** (anotados, no empezados):
   - *(lista armada y decidida: `docs/DARKWOOD.md`; las etapas, abajo)* **Darkwood como referencia, en la estética y en
     las mecánicas**: "la estética que vamos a buscar replicar es

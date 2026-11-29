@@ -447,7 +447,8 @@
     var city = g.city, s = city.scale, p = g.player, px = p.x / s, pz = p.y / s, py = (p.z || p.floor || 0) * FLOOR;
     if (cv.width !== W || cv.height !== H) { R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
     // The house you are in (drawn inside) and the city around (rebuilt when you walk far or go in or out).
-    var here = L.planHere ? L.planHere(city, p) : null, fl = p.floor || 0, hk = here ? here.index + ':' + fl + ':' + JSON.stringify(g.barricades || {}).length : '';
+    // V.cinema (promo shots and videos): no house opened up inside, and you aren't in the picture.
+    var here = L.planHere && !V.cinema ? L.planHere(city, p) : null, fl = p.floor || 0, hk = here ? here.index + ':' + fl + ':' + JSON.stringify(g.barricades || {}).length : '';
     if (!cityAt || Math.hypot(px - cityAt.x, pz - cityAt.z) > 90 || cityAt.skip !== (here ? here.index : -1)) { buildCity(g, px, pz, here ? here.index : -1); buildSigns(g, px, pz); cityAt = { x: px, z: pz, skip: here ? here.index : -1 }; }
     if (hk !== houseKey) { houseKey = hk; if (here) buildHouse(g, here, fl); else { if (houseMesh) { scene.remove(houseMesh); houseMesh = null; } if (ceilMesh) { scene.remove(ceilMesh); ceilMesh = null; } } }
     if (ceilMesh) ceilMesh.visible = V.fp;
@@ -459,7 +460,7 @@
     seen.clear();
     var aim = V.fp ? V.yaw : p.aim !== undefined ? p.aim : Math.atan2(p.dirY || 0, p.dirX || 1);
     place(p, 'p', 0x4d5646, false, px, pz, py, aim, false, false, fdt);
-    if (V.fp) figures.get(p).visible = false; // you don't see yourself
+    if (V.fp || V.cinema) figures.get(p).visible = false; // you don't see yourself
     // Only what you see (as in 2D: your cone, nothing in between, as far as the light lets you; js/sight.js).
     var reach = L.sightReach ? L.sightReach(g) : Infinity;
     var sees = L.canSee && L.data.sight ? function (x, y, f) { return L.canSee(city, p, aim, x, y, f) && (Math.hypot(x - p.x, y - p.y) <= reach || (L.lightAt && L.lightAt(g, x, y, f) > 0.35)); } : function () { return true; };
@@ -478,6 +479,7 @@
     var k = L.clockOf(g), light = k.light, night = new T.Color(0x05060a), day = new T.Color(0x8d98a2);
     var sky = night.clone().lerp(day, light);
     scene.background = sky; scene.fog.color = sky;
+    scene.fog.near = V.cinema ? 70 : 45; scene.fog.far = V.cinema ? 225 : 160; // the promo shots see farther (as far as the city is built)
     hemi.intensity = 0.12 + 0.6 * light; sun.intensity = 0.85 * light;
     sun.position.set(px + 30, 70, pz + 20); sun.target.position.set(px, 0, pz);
     var fon = p.flashlight && p.flashlight.on;
@@ -485,7 +487,12 @@
     flash.position.set(px, py + 1.4, pz);
     flash.target.position.set(px + Math.cos(aim) * 10, py + (V.fp ? EYE + Math.sin(V.pitch) * 10 : 0.2), pz + Math.sin(aim) * 10);
     // The camera: behind and above, looking north, as the 2D one (WASD moves the same way).
-    if (V.fp) {
+    if (V.cam) {
+      // A camera placed by hand (the promo video, tools/capture-server.js): { pos: [x, y, z], look: [x, y, z], fov }.
+      if (cam.fov !== (V.cam.fov || 55)) { cam.fov = V.cam.fov || 55; cam.updateProjectionMatrix(); }
+      cam.position.set(V.cam.pos[0], V.cam.pos[1], V.cam.pos[2]);
+      cam.lookAt(V.cam.look[0], V.cam.look[1], V.cam.look[2]);
+    } else if (V.fp) {
       // At your eyes, looking where you face.
       if (cam.fov !== 72) { cam.fov = 72; cam.updateProjectionMatrix(); }
       cam.position.set(px, py + EYE, pz);
