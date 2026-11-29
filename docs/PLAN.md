@@ -116,6 +116,11 @@ comprobar.
   sin tocar las reglas; el 2D sigue siendo el principal hasta que decida. Si le gusta, sigue con modelos hechos en
   Blender por Claude (dio permiso para descargar Blender portátil de blender.org a `D:\MattBox\Herramientas\blender`).
 
+- **2026-11-29, nuevo foco: lo estético y el parecido con San Miguel.** El usuario quiere promocionar el proyecto por
+  cómo se ve y cuánto se parece a la ciudad, para conseguir colaboradores y financiación. La ciudad va a escala
+  1:1 (ya lo está en planta: el mapa mide 15,9 x 11,8 km, con las formas reales de calles y edificios; de la
+  Catedral a la estación hay 228 m). Las etapas de juego nuevas (facciones, finales) esperan.
+
 ## Decisiones abiertas
 - Las facciones y los finales (`docs/FACCIONES.md`): cuáles primero (van después de los NPC, de a una o dos).
 - Qué es "profano" (lo que baja la reputación además de caer): por ahora solo caer la baja, y cada día sin caer
