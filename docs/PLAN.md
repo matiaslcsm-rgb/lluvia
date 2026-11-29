@@ -1488,9 +1488,11 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
       árboles de la vereda no les quedan encima; en 3D el modelo reemplaza a los dos bloques (`also` en
       `data/landmarks.js`);
     - la **plaza**: el monumento a Sarmiento (bronce, la mano en el mentón) sobre granito con la franja roja y la
-      placa, palmeras canarias, plátanos dentro del borde real, faroles blancos de tres globos, bancos y baldosas.
-      El centro (las baldosas rojas y el monumento) va dentro del anillo de veredas del medio, con su forma real
-      (el usuario: "lo naranja junto con la estatua va en el centro, está delimitado por las veredas");
+      placa, palmeras canarias, plátanos dentro del borde real y faroles blancos de tres globos.
+      El centro va dentro del anillo de veredas del medio, con su forma real (el usuario: "lo naranja junto con la
+      estatua va en el centro, está delimitado por las veredas"): un cantero bajo de ladrillo rojo con forma de
+      estrella, césped con plantas (arbustos, pastos altos y flores) y el monumento en el medio; sin bancos ahí (el
+      usuario: "no lleva un círculo de bancos... en el centro hay césped con plantas"). Los faroles van en las veredas;
     - la **estación**: andenes con la línea amarilla, el edificio rojo y crema con su alero largo de un lado, el
       techo de hormigón sobre pilares del otro, la pasarela, los carteles "San Miguel" en postes verdes y un tren.
     Fotos y video nuevos en la página de presentación, que ahora dice "Insolación".

@@ -25,7 +25,8 @@ def colors():
         'reloj': '#f1ede2', 'granito': '#3a3a3e', 'franja': '#7a2a24', 'bronce2': '#4f5a4c', 'cantero': '#8a4a3a',
         'tierra': '#4a3426', 'pasto': '#b8a46a', 'palmera': '#7a6a52', 'fronda': '#5a7a3a', 'seca': '#8a7448',
         'baldosa': '#8a5a48', 'farol': '#ece8dc', 'globo': '#f6f2e0', 'rojoest': '#9a2e26', 'listones': '#d9cfb8',
-        'cartel': '#2a221c', 'poste': '#2f5a3a', 'amarilla': '#e2b83a', 'andenes': '#b0aca2', 'losa': '#a9a59a'}.items()})
+        'cartel': '#2a221c', 'poste': '#2f5a3a', 'amarilla': '#e2b83a', 'andenes': '#b0aca2', 'losa': '#a9a59a',
+        'cesped': '#5a8a3a', 'flor': '#c94a5a', 'flor2': '#e2c24a'}.items()})
     return P
 
 
@@ -267,13 +268,8 @@ def plaza():
     clear(); P = colors(); S = Shapes('plaza'); Lm = LM['plaza']
     Z = Vector((0, 0, 1))
     # Everything around the monument is built at the origin and then moved to the middle of the ring of paths.
-    # The low planter with tall grasses.
-    S.ocyl((0, 0, 0.28), 5.6, 0.56, Z, P['cantero'], 8)
-    S.ocyl((0, 0, 0.3), 5.2, 0.6, Z, P['tierra'], 8)
-    for k in range(40):
-        a = k * 2.399; r = 1.8 + (k * 0.37) % 3.2
-        S.ocyl((math.cos(a) * r, math.sin(a) * r, 0.95), 0.28, 0.75, Z, P['pasto'], 5, r2=0.02)
     # The pedestal: steps, the dark granite block, its red band, the shaft, the plaque.
+    S.box((0, 0, 0.3), (4.2, 4.2, 0.6), P['granito'])                   # the base, from the ground up through the grass
     S.box((0, 0, 0.75), (3.6, 3.6, 0.3), P['granito']); S.box((0, 0, 1.55), (3.0, 3.0, 1.3), P['granito'])
     S.box((0, 0, 2.95), (2.0, 2.0, 1.5), P['granito']); S.box((0, 0, 3.85), (2.3, 2.3, 0.3), P['franja'])
     S.box((0, 0, 4.1), (2.1, 2.1, 0.2), P['granito']); S.box((0, 0, 4.3), (1.5, 1.5, 0.2), P['granito'])
@@ -300,31 +296,56 @@ def plaza():
             S.seg((x, y, h + 0.2), tip, 0.55, 0.05, P['fronda'] if f % 5 else P['seca'])
     # White lamp posts with three globes.
     for k in range(10):
-        a = k * math.pi / 5 + 0.2; r = 11 if k % 2 else 18
+        a = k * math.pi / 5 + 0.2; r = 18                       # on the paths around the middle
         x, y = math.cos(a) * r, math.sin(a) * r
         S.ocyl((x, y, 1.8), 0.08, 3.6, Z, P['farol'], 8)
         for g in range(3):
             ga = g * 2.094; gx, gy = x + math.cos(ga) * 0.35, y + math.sin(ga) * 0.35
             S.seg((x, y, 3.4), (gx, gy, 3.6), 0.04, 0.04, P['farol'])
             S.ocyl((gx, gy, 3.85), 0.2, 0.42, Z, P['globo'], 10)
-    # Benches facing the monument.
-    for k in range(12):
-        a = k * math.pi / 6; r = 9
-        S.box((math.cos(a) * r, math.sin(a) * r, 0.45), (1.8, 0.5, 0.08), P['negro'], a + math.pi / 2)
-        S.box((math.cos(a) * (r + 0.28), math.sin(a) * (r + 0.28), 0.75), (1.8, 0.06, 0.5), P['negro'], a + math.pi / 2)
-    # The middle of the plaza: the ring of paths (red paving inside it, up to the paths), and what is around the
-    # monument goes there.
+    # The middle of the plaza: the ring of paths. Inside it, a low red planter with the ring's star shape and grass
+    # with plants around the monument (the user: "lo delimita una cantera con la forma de estrella y en el centro hay
+    # césped con plantas"; no benches there).
     ring = [B(p) for p in Lm.get('ring', [])]
     mid = Vector((sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring), 0)) if ring else Vector((0, 0, 0))
     bmesh.ops.translate(S.bm, vec=mid, verts=list(S.bm.verts))
-    if ring:
-        # One flat face facing up, just above the ground (the ring is not convex, so no extrusion).
-        vb = [S.bm.verts.new((p[0], p[1], 0.06)) for p in ring]
-        fc = S.bm.faces.new(vb); fc.normal_update()
-        if fc.normal.z < 0: fc.normal_flip()
-        S._m(vb, P['baldosa'])
-    else:
-        S.ocyl((0, 0, 0.02), 15, 0.04, Z, P['baldosa'], 24)
+    if not ring:
+        ring = [(mid.x + math.cos(k * math.pi / 8) * 14, mid.y + math.sin(k * math.pi / 8) * 14) for k in range(16)]
+    # The planter's edge: the ring pulled in by half a path (the ring is the paths' middle line).
+    star = []
+    for p in ring:
+        d = Vector((p[0], p[1], 0)) - mid
+        star.append(mid + d * max(0.2, 1 - 1.4 / d.length))
+    # The grass inside: one flat face facing up (the star is not convex, so no extrusion).
+    vb = [S.bm.verts.new((p.x, p.y, 0.3)) for p in star]
+    fc = S.bm.faces.new(vb); fc.normal_update()
+    if fc.normal.z < 0: fc.normal_flip()
+    S._m(vb, P['cesped'])
+    # The low red wall along it.
+    for i in range(len(star)):
+        a, b2 = star[i - 1], star[i]
+        S.seg((a.x, a.y, 0.2), (b2.x, b2.y, 0.2), 0.3, 0.42, P['cantero'])
+        S.ocyl((b2.x, b2.y, 0.2), 0.15, 0.42, Z, P['cantero'], 8)
+    # Plants on the grass: low shrubs, tall grasses and a few flowers, leaving the monument's base clear.
+    def in_star(x, y):
+        c = False
+        for i in range(len(star)):
+            a, b2 = star[i], star[i - 1]
+            if (a.y > y) != (b2.y > y) and x < (b2.x - a.x) * (y - a.y) / (b2.y - a.y) + a.x: c = not c
+        return c
+    for k in range(140):
+        a = k * 2.39996; r = 2.6 + math.sqrt(k / 140) * 12.5
+        x, y = mid.x + math.cos(a) * r, mid.y + math.sin(a) * r
+        if not in_star(x, y) or not in_star(x + math.cos(a) * 0.9, y + math.sin(a) * 0.9): continue
+        kind = k % 5
+        if kind in (0, 3):      # a round shrub
+            rr = 0.45 + (k % 3) * 0.12
+            S.ocyl((x, y, 0.3 + rr * 0.55), rr, rr * 1.1, Z, P['verde'] if k % 2 else P['fronda'], 7, r2=rr * 0.45)
+        elif kind in (1, 4):    # tall grass
+            S.ocyl((x, y, 0.3 + 0.38), 0.24, 0.76, Z, P['pasto'], 5, r2=0.02)
+        else:                   # a flowering plant
+            S.ocyl((x, y, 0.3 + 0.2), 0.3, 0.4, Z, P['fronda'], 6, r2=0.22)
+            S.ocyl((x, y, 0.3 + 0.45), 0.2, 0.12, Z, P['flor'] if k % 2 else P['flor2'], 6)
     # Plane trees (plátanos) along the plaza's edge, inside its real outline.
     out = [B(p) for p in Lm['outline']]
     def inside(x, y):
