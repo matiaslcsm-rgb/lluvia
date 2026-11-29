@@ -20,6 +20,19 @@ function building(id, name) {
   out[id] = { name, building: i, anchor: c.map((v) => +v.toFixed(2)), floors: M.buildings[i][2], footprint: rel(pts, c) };
 }
 building('catedral', 'Catedral de San Miguel');
+// The church's grounds go on in the block beside it (another "iglesia" touching it): the model covers both.
+{
+  const c = out.catedral, k = M.buildings[c.building][1], fp = flat(M.buildings[c.building][0]);
+  const box = (p) => [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
+  const b0 = box(fp), near = (p) => p.some((q) => fp.some((r) => Math.hypot(q[0] - r[0], q[1] - r[1]) < 2));
+  c.also = []; c.alsoIdx = [];
+  M.buildings.forEach((row, i) => {
+    if (i === c.building || row[1] !== k) return;
+    const p = flat(row[0]), b1 = box(p);
+    if (b1[0] > b0[2] + 2 || b1[2] < b0[0] - 2 || b1[1] > b0[3] + 2 || b1[3] < b0[1] - 2 || !near(p)) return;
+    c.also.push(rel(p, c.anchor)); c.alsoIdx.push(i);
+  });
+}
 building('municipalidad', 'Municipalidad de San Miguel');
 
 // The main plaza: the park that holds "Plaza de San Miguel".
@@ -54,10 +67,10 @@ building('municipalidad', 'Municipalidad de San Miguel');
 ['catedral', 'municipalidad'].forEach((id) => { out[id].toPlaza = rel([out.plaza.anchor], out[id].anchor)[0]; });
 fs.writeFileSync(path.join(__dirname, 'landmarks.json'), JSON.stringify(out, null, 1));
 // For the game (js/view/world3d.js): where each model goes and which building it replaces.
-const game = Object.keys(out).map((id) => ({ id, name: out[id].name, model: id, anchor: out[id].anchor, building: out[id].building !== undefined ? out[id].building : -1, park: out[id].park !== undefined ? out[id].park : -1 }));
+const game = Object.keys(out).map((id) => ({ id, name: out[id].name, model: id, anchor: out[id].anchor, building: out[id].building !== undefined ? out[id].building : -1, park: out[id].park !== undefined ? out[id].park : -1, also: out[id].alsoIdx || [] }));
 const head = ['// The places people recognize, modeled in Blender on their real footprints (tools/models/landmarks.js and',
   '// tools/models/lugares.py write this): the model in models/<model>.glb goes at `anchor` (map meters) and replaces',
-  '// the plain block of `building` (-1: none) in the 3D view.', '(function (L) {', "  'use strict';", '  L.data = L.data || {};',
+  '// the plain block of `building` (-1: none) and of the buildings in `also` in the 3D view.', '(function (L) {', "  'use strict';", '  L.data = L.data || {};',
   '  L.data.landmarks = ' + JSON.stringify(game) + ';', '})(this.Lluvia = this.Lluvia || {});', ''];
 fs.writeFileSync(path.join(__dirname, '..', '..', 'data', 'landmarks.js'), head.join('\n'));
 Object.keys(out).forEach((k) => console.log(k, JSON.stringify(out[k]).slice(0, 160)));

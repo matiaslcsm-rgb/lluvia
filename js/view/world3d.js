@@ -52,7 +52,7 @@
       if (inst) inst.visible = near && !(here && here.index === lm.building); // inside it, its rooms show instead
     });
   }
-  function landmarkBuildings() { var o = {}; (L.data.landmarks || []).forEach(function (lm) { if (lm.building >= 0) o[lm.building] = true; }); return o; }
+  function landmarkBuildings() { var o = {}; (L.data.landmarks || []).forEach(function (lm) { if (lm.building >= 0) o[lm.building] = true; (lm.also || []).forEach(function (i) { o[i] = true; }); }); return o; }
 
   function play(f, name) {
     var u = f.userData, next = u.acts[name];

@@ -77,11 +77,19 @@ def catedral():
     to = B(Lm['toPlaza'])
     if (to[0] - cx) * ux + (to[1] - cy) * uy < 0: ux, uy = -ux, -uy        # u points out of the facade
     F = Vector((ux, uy, 0)); A = Vector((-uy, ux, 0)); Z = Vector((0, 0, 1))
-    # The map's footprint takes in the neighbors too (the user: "al lado de la catedral hay un edificio de 2 pisos y al
-    # lado en la esquina un local de electrónica", at Belgrano and Perón): the church is the part whose front is on
-    # the footprint's front edge, 13.8 m wide, off the middle toward the side away from the corner.
-    W = 13.8; VC = 1.65
-    O = Vector((cx, cy, 0)) + A * VC
+    # The church's grounds on the map are two blocks (this footprint and the one beside it, landmarks.json `also`) that
+    # take in the neighbors too. Along Belgrano, from the corner with Perón (the user: "al lado de la catedral hay un
+    # edificio de 2 pisos y al lado en la esquina un local de electrónica"; and "la catedral está muy en la esquina"):
+    # the shop on the corner, the two-floor building, the church, and the parish house to the end of the grounds.
+    # Lots of 10 and 8.7 m, the usual ones downtown. q = how far toward Perón (the -A side), from the footprint's middle.
+    W = 13.8
+    C0 = Vector((cx, cy, 0))
+    allp = fp + [B(p) for o in Lm.get('also', []) for p in o]
+    qs = [-(Vector((p[0], p[1], 0)) - C0).dot(A) for p in allp]; us = [(Vector((p[0], p[1], 0)) - C0).dot(F) for p in allp]
+    PER, GE, BEL = max(qs), min(qs), max(us)                                 # Perón's and Belgrano's building lines
+    SHOP, TWO = 10.0, 8.7
+    qc = PER - SHOP - TWO - 0.5 - W / 2                                      # the church's middle
+    O = C0 - A * qc
     P3 = lambda u, v, z: O + F * u + A * v + Z * z                          # local (u along, v across, z up)
     front = hl
     EAVE, RIDGE = 10.5, 15.0
@@ -176,48 +184,42 @@ def catedral():
             if k < 5:
                 uu = u + (front - back - 5) / 10
                 box(uu, side * (W / 2 + 0.15), EAVE / 2, 0.6, 0.3, EAVE, P['moldura'])
-    vecinos(S, P, lambda u, v, z: P3(u, -v - VC, z), F, -A, Z, A)   # Peron is on the -A side
+    vecinos(S, P, lambda u, q, z: C0 + F * u - A * q + Z * z, F, -A, Z, A, BEL, PER, GE, -hl, SHOP, TWO, qc + W / 2)
     ob = S.build(); export_static('catedral', ob)
     look(ob, 'catedral2', dist=60, height=18, angle=math.degrees(rz) - 90 + 25)
 
 
-def vecinos(S, P, R3, F, A, Z, Abox):
-    """The cathedral's neighbors toward the corner of Belgrano (the street its front faces) and Perón (the user: a
-    two-floor building, then an electronics shop on the corner), and a plain low one behind the shop along Perón.
-    R3(u, v, z): u out of the cathedral's front, v toward Perón, from the middle of the map's footprint. The building
-    lines: Belgrano at u 27.5 and Perón at v 14.5 (the streets' center lines are at u 34 and v 21)."""
-    BEL, PER = 27.5, 14.5
+def vecinos(S, P, R3, F, A, Z, Abox, BEL, PER, GE, BACK, SHOP, TWO, QCH):
+    """The cathedral's neighbors along Belgrano (the street its front faces): the electronics shop on the corner with
+    Perón, the two-floor building, a plain low one behind them along Perón, and the parish house on the church's
+    other side to the end of the grounds. R3(u, q, z): u out of the cathedral's front, q toward Perón. BEL and PER:
+    the building lines on Belgrano and Perón; GE: the grounds' far side; BACK: their back; QCH: the church's side toward Perón."""
     # (boxes keep a right-handed frame, Abox; a box is the same either way round)
     def box(u0, u1, v0, v1, z0, z1, m): S.obox(R3((u0 + u1) / 2, (v0 + v1) / 2, (z0 + z1) / 2), (u1 - u0, v1 - v0, z1 - z0), F, Abox, Z, m)
     def rz_of(n): return math.atan2(n.y, n.x) + math.pi / 2     # text turned to be read from the side n points to
-    # The two-floor building: plastered front, a shop and its door below, a balcony with a French door above.
-    v0, v1 = 5.6, 10.0
-    box(12, BEL, v0, v1, 0, 7.2, P['crema2'])
-    box(BEL, BEL + 0.25, v0 - 0.1, v1 + 0.1, 6.7, 7.5, P['moldura'])             # cornice and parapet
-    box(BEL, BEL + 0.15, v0, v1, 3.45, 3.7, P['moldura'])                        # the band between floors
-    box(BEL, BEL + 0.08, v0 + 0.3, v0 + 2.9, 0.4, 2.9, P['vidrio'])              # shop window
-    box(BEL, BEL + 0.1, v0 + 3.2, v1 - 0.3, 0.0, 2.6, P['madera'])               # the door to the upstairs
-    box(BEL, BEL + 0.06, v0 + 1.4, v0 + 2.9, 4.0, 6.3, P['vidrio'])              # French door
-    box(BEL, BEL + 0.75, v0 + 0.9, v0 + 3.4, 3.75, 3.9, P['hormigon'])           # balcony
-    box(BEL + 0.68, BEL + 0.75, v0 + 0.9, v0 + 3.4, 3.9, 4.85, P['negro'])       # its railing
-    box(BEL, BEL + 0.06, v1 - 1.5, v1 - 0.5, 4.3, 6.0, P['vidrio'])
+    DEEP = 20.0                                                # how deep the shop and the two-floor building go
     # The corner shop: one tall floor with the corner cut off (the ochava), glass all along, the sign band on top.
-    u0, v2, ch, H = 8.0, 10.0, 2.6, 4.6
+    u0, v2, ch, H = BEL - DEEP, PER - SHOP, 2.6, 4.6
     pts = [(u0, v2), (BEL, v2), (BEL, PER - ch), (BEL - ch, PER), (u0, PER)]
     ring = [tuple(R3(u, v, 0)) for u, v in pts]
     if sum(ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1] for i in range(len(ring))) < 0: ring.reverse()
     S.section(ring, 0, H, P['blanco'])
     S.section([(x, y, H) for x, y, _ in ring], 0, 0.35, P['moldura'])           # its parapet
     blue, white = P['azul'], P['blanco']
-    # Belgrano side: a short shop window.
-    box(BEL, BEL + 0.08, v2 + 0.3, PER - ch - 0.1, 0.3, 2.8, P['vidrio'])
-    box(BEL, BEL + 0.12, v2, PER - ch, 3.0, 4.1, blue)
+    # Belgrano side: the shop window with its frames, the roll-up shutter box, the sign.
+    box(BEL, BEL + 0.08, v2 + 0.4, PER - ch - 0.3, 0.3, 2.8, P['vidrio'])
+    for k in range(4):
+        vv = v2 + 0.4 + k * (PER - ch - 0.7 - v2) / 3
+        box(BEL, BEL + 0.12, vv - 0.06, vv + 0.06, 0.3, 2.8, P['metal'])
+    box(BEL, BEL + 0.2, v2 + 0.4, PER - ch - 0.3, 2.8, 3.0, P['metal'])
+    box(BEL, BEL + 0.15, v2 + 0.2, PER - ch, 3.05, 4.2, blue)
+    S.text('ELECTRÓNICA', tuple(R3(BEL + 0.23, (v2 + PER - ch) / 2, 3.62)), 0.75, white, rz_of(F))
     # The cut corner: the glass door, and the sign over it.
     N = (F + A).normalized(); cc = R3(BEL - ch / 2, PER - ch / 2, 0); T = Z.cross(N); w = ch * math.sqrt(2)
     S.obox(cc + N * 0.05 + Z * 1.4, (0.1, w - 0.6, 2.8), N, T, Z, P['vidrio'])
     S.obox(cc + N * 0.08 + Z * 3.55, (0.12, w, 1.1), N, T, Z, blue)
     S.text('ELECTRÓNICA', tuple(cc + N * 0.16 + Z * 3.55), 0.42, white, rz_of(N))
-    # Perón side: the long shop window with its frames, the roll-up shutter boxes, the big sign.
+    # Perón side: the long shop window, the shutter box, the big sign.
     box(u0 + 1.0, BEL - ch - 0.2, PER, PER + 0.08, 0.3, 2.8, P['vidrio'])
     for k in range(6):
         uu = u0 + 1.0 + k * (BEL - ch - 1.2 - u0) / 5
@@ -225,12 +227,39 @@ def vecinos(S, P, R3, F, A, Z, Abox):
     box(u0 + 1.0, BEL - ch - 0.2, PER, PER + 0.2, 2.8, 3.0, P['metal'])
     box(u0 + 0.5, BEL - ch, PER, PER + 0.15, 3.05, 4.2, blue)
     S.text('ELECTRÓNICA', tuple(R3((u0 + BEL - ch) / 2, PER + 0.23, 3.62)), 0.8, white, rz_of(A))
-    # Behind it along Perón: a plain one-floor house with a door and two windows with shutters.
-    box(-18, u0, v2, PER, 0, 3.8, P['crema'])
-    box(-18, u0, PER, PER + 0.2, 3.5, 4.1, P['moldura'])
-    box(-4.5, -3.3, PER, PER + 0.1, 0, 2.3, P['madera'])
-    for uu in (-12, 1.5):
+    # The two-floor building: plastered front, a shop and its door below, a balcony with French doors above.
+    v0, v1 = v2 - TWO, v2
+    box(u0, BEL, v0, v1, 0, 7.2, P['crema2'])
+    box(BEL, BEL + 0.25, v0, v1, 6.7, 7.5, P['moldura'])                        # cornice and parapet
+    box(BEL, BEL + 0.15, v0, v1, 3.45, 3.7, P['moldura'])                       # the band between floors
+    box(BEL, BEL + 0.08, v0 + 0.5, v0 + 5.0, 0.4, 2.9, P['vidrio'])             # shop window
+    box(BEL, BEL + 0.1, v0 + 5.6, v0 + 6.9, 0.0, 2.6, P['madera'])              # its door
+    box(BEL, BEL + 0.1, v1 - 1.5, v1 - 0.3, 0.0, 2.6, P['madera'])              # the door to the upstairs
+    box(BEL, BEL + 0.75, v0 + 0.8, v1 - 0.8, 3.75, 3.9, P['hormigon'])          # balcony
+    box(BEL + 0.68, BEL + 0.75, v0 + 0.8, v1 - 0.8, 3.9, 4.85, P['negro'])      # its railing
+    for vv in (v0 + 2.2, v1 - 2.2):                                             # French doors
+        box(BEL, BEL + 0.06, vv - 0.7, vv + 0.7, 4.0, 6.3, P['vidrio'])
+    # Behind them along Perón: a plain one-floor house with a door and windows with shutters.
+    box(BACK, u0, v0, PER, 0, 3.8, P['crema'])
+    box(BACK, u0, PER, PER + 0.2, 3.5, 4.1, P['moldura'])
+    box(u0 - 9.0, u0 - 7.8, PER, PER + 0.1, 0, 2.3, P['madera'])
+    for uu in (u0 - 15.0, u0 - 3.0):
         box(uu - 0.7, uu + 0.7, PER, PER + 0.1, 0.9, 2.5, P['verde'])
+    # Between the low house and the church, the gap closes with a wall.
+    box(BACK, u0, QCH, v0, 0, 3.0, P['crema2'])
+    # The parish house, on the church's far side to the end of the grounds: two floors, a door and windows.
+    q0, q1 = GE, QCH - 13.8 - 0.5
+    if q1 - q0 > 2.0:
+        box(BACK, BEL - 1.0, q0, q1, 0, 7.0, P['crema'])
+        box(BEL - 1.0, BEL - 0.8, q0, q1, 6.6, 7.3, P['moldura'])
+        box(BEL - 1.0, BEL - 0.9, (q0 + q1) / 2 - 0.7, (q0 + q1) / 2 + 0.7, 0, 2.6, P['madera'])
+        for k in range(int((q1 - q0) // 2.6)):
+            vv = q0 + 1.3 + k * 2.6
+            if abs(vv - (q0 + q1) / 2) < 1.2: continue
+            box(BEL - 1.0, BEL - 0.92, vv - 0.55, vv + 0.55, 0.9, 2.4, P['vidrio'])
+        for k in range(int((q1 - q0) // 2.6)):
+            vv = q0 + 1.3 + k * 2.6
+            box(BEL - 1.0, BEL - 0.92, vv - 0.55, vv + 0.55, 4.2, 5.9, P['vidrio'])
 
 
 # ---------------- The plaza ----------------

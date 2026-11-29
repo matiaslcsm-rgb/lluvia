@@ -1480,9 +1480,13 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
       las cuatro caras, el campanario con dos arcos por lado, los pináculos y la aguja alta de pizarra con aristas
       claras, tres portales con columnas y gabletes, el ventanal alto sobre el principal y el ábside redondo atrás;
     - sus **vecinos** (el usuario: "al lado de la catedral hay un edificio de 2 pisos y al lado en la esquina un
-      local de electrónica"): la planta del mapa juntaba la iglesia con ellos, así que la iglesia ocupa 13,8 m del
-      frente y al lado, hacia Perón, van el edificio de dos pisos con balcón y el local de la esquina, con ochava,
-      vidrieras y el cartel "ELECTRÓNICA" (genérico, sin marca), más una casa baja detrás sobre Perón;
+      local de electrónica"; después: "la catedral está muy en la esquina, tiene que estar más al costado"): el
+      terreno de la iglesia en el mapa son dos bloques que juntan la iglesia con sus vecinos. Sobre Belgrano, desde
+      Perón: el local de la esquina (10 m, con ochava, vidrieras y el cartel "ELECTRÓNICA", genérico, sin marca), el
+      edificio de dos pisos con balcón (8,7 m), la iglesia (13,8 m) y la casa parroquial hasta el fondo del terreno;
+      detrás del local, una casa baja sobre Perón. Los frentes van sobre la línea de edificación real, así los
+      árboles de la vereda no les quedan encima; en 3D el modelo reemplaza a los dos bloques (`also` en
+      `data/landmarks.js`);
     - la **plaza**: el monumento a Sarmiento (bronce, la mano en el mentón) sobre granito con la franja roja y la
       placa, palmeras canarias, plátanos dentro del borde real, faroles blancos de tres globos, bancos y baldosas;
     - la **estación**: andenes con la línea amarilla, el edificio rojo y crema con su alero largo de un lado, el
