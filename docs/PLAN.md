@@ -122,6 +122,12 @@ comprobar.
   Catedral a la estación hay 228 m). Las etapas de juego nuevas (facciones, finales) esperan.
   Respuestas del usuario: empezar por los lugares que se reconocen (1 a), sin fotos de referencia (2 b), y al
   final una página con capturas y un video para mostrar (3 a).
+  Después pidió que el centro sea "algo similar pero correcto", no un parecido vago: la Catedral, la plaza y la
+  estación se rehicieron mirando fotos libres de Wikimedia Commons (no Street View, que no lo permite).
+- **2026-11-29, cómo se presenta: "Insolación"** (nombre por ahora). Hacia afuera, más que un juego es un **mapa
+  interactivo y comunitario** de San Miguel a escala 1:1, hecho con IA; el gancho: cada semana se modela el lugar
+  que pida la gente (el comentario con más likes en cada red). El juego sigue como una rama, por ahora un shooter.
+  No cambia cómo se trabaja ni los nombres del código: es para presentarlo.
 
 ## Decisiones abiertas
 - Las facciones y los finales (`docs/FACCIONES.md`): cuáles primero (van después de los NPC, de a una o dos).
@@ -1467,6 +1473,21 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
     tu figura) y `Lluvia.view3d.cam` (cámara puesta a mano) sirven para esas tomas. Con eso se armó una página de
     presentación (privada hasta que el usuario la comparta): video, números de la ciudad, fotos, el juego en corto y
     qué gente se busca, con los créditos de los datos abiertos.
+  - **El centro, rehecho con fotos** (el usuario: "algo similar pero correcto"). `tools/fetch/commons.py` bajó 34
+    fotos libres de Wikimedia Commons a `tools/raw/fotos/` (solo para mirar, no van al juego; autores y licencias en
+    `creditos.json` y en `docs/MODELOS.md`), y `tools/models/centro.py` arma con ellas:
+    - la **Catedral**: fachada crema con el frontón bajo y su friso de arquitos, la torre del medio con el reloj en
+      las cuatro caras, el campanario con dos arcos por lado, los pináculos y la aguja alta de pizarra con aristas
+      claras, tres portales con columnas y gabletes, el ventanal alto sobre el principal y el ábside redondo atrás;
+    - sus **vecinos** (el usuario: "al lado de la catedral hay un edificio de 2 pisos y al lado en la esquina un
+      local de electrónica"): la planta del mapa juntaba la iglesia con ellos, así que la iglesia ocupa 13,8 m del
+      frente y al lado, hacia Perón, van el edificio de dos pisos con balcón y el local de la esquina, con ochava,
+      vidrieras y el cartel "ELECTRÓNICA" (genérico, sin marca), más una casa baja detrás sobre Perón;
+    - la **plaza**: el monumento a Sarmiento (bronce, la mano en el mentón) sobre granito con la franja roja y la
+      placa, palmeras canarias, plátanos dentro del borde real, faroles blancos de tres globos, bancos y baldosas;
+    - la **estación**: andenes con la línea amarilla, el edificio rojo y crema con su alero largo de un lado, el
+      techo de hormigón sobre pilares del otro, la pasarela, los carteles "San Miguel" en postes verdes y un tren.
+    Fotos y video nuevos en la página de presentación, que ahora dice "Insolación".
 - **2026-11-24: pedidos del usuario para después** (anotados, no empezados):
   - *(lista armada y decidida: `docs/DARKWOOD.md`; las etapas, abajo)* **Darkwood como referencia, en la estética y en
     las mecánicas**: "la estética que vamos a buscar replicar es

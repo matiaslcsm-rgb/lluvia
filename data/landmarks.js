@@ -4,5 +4,5 @@
 (function (L) {
   'use strict';
   L.data = L.data || {};
-  L.data.landmarks = [{"id":"catedral","name":"Catedral de San Miguel","model":"catedral","anchor":[6194.86,4731.36],"building":85291},{"id":"municipalidad","name":"Municipalidad de San Miguel","model":"municipalidad","anchor":[6041.81,4769],"building":84754},{"id":"plaza","name":"Plaza de San Miguel","model":"plaza","anchor":[6110.07,4704],"building":-1},{"id":"estacion","name":"Estación San Miguel","model":"estacion","anchor":[5958.87,4809.48],"building":-1}];
+  L.data.landmarks = [{"id":"catedral","name":"Catedral de San Miguel","model":"catedral","anchor":[6194.86,4731.36],"building":85291,"park":-1},{"id":"municipalidad","name":"Municipalidad de San Miguel","model":"municipalidad","anchor":[6041.81,4769],"building":84754,"park":-1},{"id":"plaza","name":"Plaza de San Miguel","model":"plaza","anchor":[6110.07,4704],"building":-1,"park":186},{"id":"estacion","name":"Estación San Miguel","model":"estacion","anchor":[5958.87,4809.48],"building":-1,"park":-1}];
 })(this.Lluvia = this.Lluvia || {});

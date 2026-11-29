@@ -54,7 +54,7 @@ building('municipalidad', 'Municipalidad de San Miguel');
 ['catedral', 'municipalidad'].forEach((id) => { out[id].toPlaza = rel([out.plaza.anchor], out[id].anchor)[0]; });
 fs.writeFileSync(path.join(__dirname, 'landmarks.json'), JSON.stringify(out, null, 1));
 // For the game (js/view/world3d.js): where each model goes and which building it replaces.
-const game = Object.keys(out).map((id) => ({ id, name: out[id].name, model: id, anchor: out[id].anchor, building: out[id].building !== undefined ? out[id].building : -1 }));
+const game = Object.keys(out).map((id) => ({ id, name: out[id].name, model: id, anchor: out[id].anchor, building: out[id].building !== undefined ? out[id].building : -1, park: out[id].park !== undefined ? out[id].park : -1 }));
 const head = ['// The places people recognize, modeled in Blender on their real footprints (tools/models/landmarks.js and',
   '// tools/models/lugares.py write this): the model in models/<model>.glb goes at `anchor` (map meters) and replaces',
   '// the plain block of `building` (-1: none) in the 3D view.', '(function (L) {', "  'use strict';", '  L.data = L.data || {};',

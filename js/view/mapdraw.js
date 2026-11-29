@@ -184,8 +184,10 @@
     var SG = M.signals || [];
     for (var si = 0; si + 1 < SG.length; si += 2) P.signals.push({ x: SG[si] * U, y: SG[si + 1] * U });
     // Trees in the parks.
-    P.parks.forEach(function (pk) {
+    var modeled = {}; ((L.data && L.data.landmarks) || []).forEach(function (lm) { if (lm.park >= 0) modeled[lm.park] = true; });
+    P.parks.forEach(function (pk, pi) {
       if (pk.kind === 'square' || pk.kind === 'plaza' || pk.kind === 'pitch') return;
+      if (modeled[pi]) return; // a plaza modeled from photos brings its own trees (data/landmarks.js)
       var area = (pk.b[2] - pk.b[0]) * (pk.b[3] - pk.b[1]), n = Math.min(400, Math.floor(area / 180));
       for (var i = 0; i < n; i++) {
         var x = pk.b[0] + rnd() * (pk.b[2] - pk.b[0]), y = pk.b[1] + rnd() * (pk.b[3] - pk.b[1]);

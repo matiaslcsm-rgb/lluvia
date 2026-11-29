@@ -65,6 +65,7 @@ class Static:
 
     def text(self, body, c, size, m, rz=0.0, depth=0.05):
         cu = bpy.data.curves.new('t', 'FONT'); cu.body = body; cu.size = size; cu.extrude = depth; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+        cu.resolution_u = 2  # few points per curve: the letters stay light
         ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob)
         ob.rotation_euler = (math.radians(90), 0, rz); ob.location = c
         dg = bpy.context.evaluated_depsgraph_get()
@@ -277,6 +278,9 @@ def plaza():
     ob = S.build(); export_static('plaza', ob); look(ob, 'plaza', dist=45, height=25)
 
 
-which = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['catedral', 'municipalidad', 'estacion', 'plaza']
-for w in which:
-    globals()[w]()
+# The Catedral, the plaza and the station are remade from photos in tools/models/centro.py; this file keeps the
+# Municipalidad and the shared helpers (centro.py imports them).
+if __name__ == '__main__':
+    which = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['municipalidad']
+    for w in which:
+        globals()[w]()

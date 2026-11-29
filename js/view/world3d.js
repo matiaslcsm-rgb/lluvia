@@ -141,6 +141,17 @@
     this.quad(P(a, y1), P(b, y1), P(c, y1), P(d, y1), col);
   };
   // A flat polygon ([[x, z], ...]) at height y.
+  // A tree's crown at (x, z): eight sides, narrow at the bottom, widest a third up, closing to a point at the top.
+  Builder.prototype.crown = function (x, z, r, y0, y1, col, col2) {
+    var rings = [[0.55, y0], [1, y0 + (y1 - y0) * 0.35], [0.8, y0 + (y1 - y0) * 0.75], [0, y1]], n = 8, self = this;
+    var at = function (k, i) { var a = i * Math.PI * 2 / n + (k % 2) * 0.2, rr = rings[k][0] * r; return [x + Math.cos(a) * rr, rings[k][1], z + Math.sin(a) * rr]; };
+    for (var k = 0; k + 1 < rings.length; k++) for (var i = 0; i < n; i++) {
+      var a0 = at(k, i), a1 = at(k, i + 1), b0 = at(k + 1, i), b1 = at(k + 1, i + 1), c = (i + k) % 2 ? col : col2;
+      self.quad(a0, a1, b1, b0, c);
+    }
+    var mid = [x, y0, z];
+    for (var j = 0; j < n; j++) self.tri(at(0, j + 1), at(0, j), mid, col);
+  };
   Builder.prototype.flat = function (pts, y, col) {
     if (pts.length < 3) return;
     var v = pts.map(function (q) { return new T.Vector2(q[0], q[1]); });
@@ -216,11 +227,10 @@
     if (P) {
       P.trees.forEach(function (tr) {
         if (Math.abs(tr.x - mx) > r || Math.abs(tr.y - mz) > r) return;
-        // A trunk, and a crown of two boxes turned 45° to each other (rounder than one), above your head.
+        // A trunk, and a rounded crown (an eight-sided body that widens and closes again), above your head.
         B.wall(tr.x - 0.15, tr.y, tr.x + 0.15, tr.y, 0.3, 0, 3.4, trunkC);
-        var cr = tr.r * 0.62, lc = tr.s < 0.5 ? leafA : leafB, lc2 = lc.clone().multiplyScalar(1.12);
-        B.wall(tr.x - cr, tr.y, tr.x + cr, tr.y, cr * 2, 3.0, 3.0 + cr * 1.5, lc);
-        B.wall(tr.x - cr * 0.62, tr.y - cr * 0.62, tr.x + cr * 0.62, tr.y + cr * 0.62, cr * 1.75, 3.3, 3.3 + cr * 1.6, lc2);
+        var cr = tr.r * 0.7, lc = tr.s < 0.5 ? leafA : leafB, lc2 = lc.clone().multiplyScalar(1.12);
+        B.crown(tr.x, tr.y, cr, 2.9, 2.9 + cr * 1.7, lc, lc2);
       });
       P.signals.forEach(function (sg) {
         if (Math.abs(sg.x - mx) > r || Math.abs(sg.y - mz) > r) return;
