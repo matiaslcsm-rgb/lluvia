@@ -133,6 +133,9 @@ comprobar.
   - **Reel vertical para TikTok** (9:16, 720x1280, 27 s): vista aérea, la plaza con el monumento, la Catedral, la
     esquina de Belgrano y Perón, la estación y la pregunta de la semana, con títulos. En modo cine
     (`Lluvia.view3d.cinema`) ya no se dibujan zombis ni gente; `tools/models/video.py` toma el tamaño de los cuadros.
+    Con sonido (el usuario: "le falta sonido"): música original hecha desde cero con `tools/models/musica.py` (ondas
+    y ruido, nada de terceros: se puede usar en cualquier red), Do - Sol - Lam - Fa a 96 por minuto, con un
+    "whoosh" en cada cambio de toma; `video.py` la pone debajo de los cuadros.
 
 ## Decisiones abiertas
 - Las facciones y los finales (`docs/FACCIONES.md`): cuáles primero (van después de los NPC, de a una o dos).
