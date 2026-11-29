@@ -1,5 +1,5 @@
 # Joins a numbered sequence of pictures (tools/capture/rec-0000.png ..., saved by tools/capture-server.js while the
-# game plays a camera path) into an MP4 with Blender's video editor. For the promo material.
+# game plays a camera path) into an MP4 with Blender's video editor, at the pictures' size. For the promo material.
 #   blender -b -P tools/models/video.py -- [prefix=rec-] [out=sol-loco-recorrido.mp4] [fps=24]
 import bpy, os, sys
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -13,7 +13,8 @@ if not files:
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.fps = fps
-sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1280, 720, 100
+im = bpy.data.images.load(os.path.join(DIR, files[0]))           # the video takes the pictures' size (wide or tall)
+sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = im.size[0], im.size[1], 100
 se = sc.sequence_editor_create()
 strip = se.strips.new_image('rec', os.path.join(DIR, files[0]), channel=1, frame_start=1) if hasattr(se, 'strips') else se.sequences.new_image('rec', os.path.join(DIR, files[0]), channel=1, frame_start=1)
 for f in files[1:]:

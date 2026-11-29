@@ -124,10 +124,15 @@ comprobar.
   final una página con capturas y un video para mostrar (3 a).
   Después pidió que el centro sea "algo similar pero correcto", no un parecido vago: la Catedral, la plaza y la
   estación se rehicieron mirando fotos libres de Wikimedia Commons (no Street View, que no lo permite).
-- **2026-11-29, cómo se presenta: "Insolación"** (nombre por ahora). Hacia afuera, más que un juego es un **mapa
-  interactivo y comunitario** de San Miguel a escala 1:1, hecho con IA; el gancho: cada semana se modela el lugar
-  que pida la gente (el comentario con más likes en cada red). El juego sigue como una rama, por ahora un shooter.
+- **2026-11-29, cómo se presenta: "San Miguel Virtual"** (primero fue "Insolación"; el usuario lo cambió el mismo
+  día: "un nombre tipo San Miguel virtual, o 3D San Miguel"). Hacia afuera es un **mapa 3D de San Miguel a escala
+  1:1, un proyecto comunitario** de la ciudad, hecho con IA; el gancho: cada semana se modela el lugar que pida la
+  gente (el comentario con más likes en cada red). En lo que se muestra **no aparece el juego** (el usuario: "no
+  muestres las features del videojuego, vendelo como un mapa en 3D escala 1 a 1"); el juego sigue como una rama.
   No cambia cómo se trabaja ni los nombres del código: es para presentarlo.
+  - **Reel vertical para TikTok** (9:16, 720x1280, 27 s): vista aérea, la plaza con el monumento, la Catedral, la
+    esquina de Belgrano y Perón, la estación y la pregunta de la semana, con títulos. En modo cine
+    (`Lluvia.view3d.cinema`) ya no se dibujan zombis ni gente; `tools/models/video.py` toma el tamaño de los cuadros.
 
 ## Decisiones abiertas
 - Las facciones y los finales (`docs/FACCIONES.md`): cuáles primero (van después de los NPC, de a una o dos).

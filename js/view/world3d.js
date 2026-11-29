@@ -474,13 +474,14 @@
     // Only what you see (as in 2D: your cone, nothing in between, as far as the light lets you; js/sight.js).
     var reach = L.sightReach ? L.sightReach(g) : Infinity;
     var sees = L.canSee && L.data.sight ? function (x, y, f) { return L.canSee(city, p, aim, x, y, f) && (Math.hypot(x - p.x, y - p.y) <= reach || (L.lightAt && L.lightAt(g, x, y, f) > 0.35)); } : function () { return true; };
-    g.enemies.forEach(function (e) {
+    // The promo shots show only the city: no zombies and no people (the user: "vendelo como un mapa en 3D").
+    (V.cinema ? [] : g.enemies).forEach(function (e) {
       if (e.dead) return;
       if (Math.hypot(e.x / s - px, e.y / s - pz) > 70 || !sees(e.x, e.y, e.floor || 0)) return;
       var hit = Math.hypot(e.x - p.x, e.y - p.y) < e.r + p.r + 0.3 * s && (e.floor || 0) === fl; // touching you: it swipes
       place(e, 'e', 0x5a3a3a, true, e.x / s, e.y / s, (e.floor || 0) * FLOOR, e.face !== undefined ? e.face : Math.atan2(p.y - e.y, p.x - e.x), (e.floor || 0) !== fl, hit, fdt);
     });
-    (g.people || []).forEach(function (q) {
+    (V.cinema ? [] : g.people || []).forEach(function (q) {
       if (q.dead || q.mode === 'travel' || Math.hypot(q.x / s - px, q.y / s - pz) > 70 || !sees(q.x, q.y, q.floor || 0)) return;
       place(q, 'q', parseInt((q.coat || '#6a5a48').slice(1), 16), false, q.x / s, q.y / s, (q.floor || 0) * FLOOR, Math.atan2(q.dirY || 0, q.dirX || 1), (q.floor || 0) !== fl, false, fdt);
     });
