@@ -136,6 +136,9 @@ comprobar.
     Con sonido (el usuario: "le falta sonido"): música original hecha desde cero con `tools/models/musica.py` (ondas
     y ruido, nada de terceros: se puede usar en cualquier red), Do - Sol - Lam - Fa a 96 por minuto, con un
     "whoosh" en cada cambio de toma; `video.py` la pone debajo de los cuadros.
+    Al final, cuando se habla de toda la ciudad (el usuario: "sumar una vista aérea del mapa total"), el mapa entero
+    del partido dibujado plano: desde la plaza la cámara se aleja hasta mostrar los 118.532 edificios, y ahí aparece la
+    pregunta de la semana (28,5 s en total). Todo el reel se graba con `tools/promo/reel.js` (cómo, arriba del archivo).
 
 ## Decisiones abiertas
 - Las facciones y los finales (`docs/FACCIONES.md`): cuáles primero (van después de los NPC, de a una o dos).
