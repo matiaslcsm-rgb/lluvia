@@ -120,6 +120,8 @@ comprobar.
   cómo se ve y cuánto se parece a la ciudad, para conseguir colaboradores y financiación. La ciudad va a escala
   1:1 (ya lo está en planta: el mapa mide 15,9 x 11,8 km, con las formas reales de calles y edificios; de la
   Catedral a la estación hay 228 m). Las etapas de juego nuevas (facciones, finales) esperan.
+  Respuestas del usuario: empezar por los lugares que se reconocen (1 a), sin fotos de referencia (2 b), y al
+  final una página con capturas y un video para mostrar (3 a).
 
 ## Decisiones abiertas
 - Las facciones y los finales (`docs/FACCIONES.md`): cuáles primero (van después de los NPC, de a una o dos).
@@ -1449,6 +1451,16 @@ alturas) se piensan para que un auto pueda moverse más rápido que una persona 
   (quieto, caminar, golpe), exportado a `models/zombi.glb` (68 KB); en el 3D los zombis ya lo usan. Para cargarlo,
   three.js pasó a la versión r147 (la última con el cargador de modelos como script clásico). Siguen: la persona
   (vos y los sobrevivientes), los muebles y los autos.
+- **2026-11-29: los lugares que se reconocen** (nuevo foco). Modelados en Blender sobre su planta real del mapa
+  (`tools/models/landmarks.js` saca las plantas, `tools/models/lugares.py` los arma; sin fotos, los detalles son
+  típicos y aproximados): la **Catedral** (paredes claras, techo de tejas a dos aguas, torre con campanario y cruz,
+  rosetón y puerta hacia la plaza), la **Municipalidad** (4 pisos con franjas de ventanas, entrada con alero, su
+  nombre y la bandera), la **estación San Miguel** (andenes reales de OpenStreetMap, techos, carteles "SAN MIGUEL"
+  y un tren) y la **plaza** (monumento, bancos, faroles). En 3D reemplazan al bloque liso de su edificio.
+  - **Las vías del tren**: las del mapa no tenían la línea San Martín por San Miguel; ahora vienen de
+    OpenStreetMap (171 tramos, 40 andenes, 21 estaciones), en 2D y en 3D (balasto y rieles).
+  - **Carteles de calle** en cada esquina, con el nombre real de las dos calles (azules con letras blancas), en 3D.
+  - Árboles más altos y menos cuadrados.
 - **2026-11-24: pedidos del usuario para después** (anotados, no empezados):
   - *(lista armada y decidida: `docs/DARKWOOD.md`; las etapas, abajo)* **Darkwood como referencia, en la estética y en
     las mecánicas**: "la estética que vamos a buscar replicar es

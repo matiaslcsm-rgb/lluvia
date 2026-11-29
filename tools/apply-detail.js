@@ -35,6 +35,26 @@ J.elements.forEach((e) => {
   if (t['addr:housenumber'] && t['addr:street']) addrs.push([x, y, String(t['addr:housenumber']).slice(0, 12), String(t['addr:street']).slice(0, 60)]);
 });
 M.trees = trees; M.signals = signals; M.addrs = addrs;
+// Railways, platforms and stations (tools/raw/sm-rail-osm.json, from OpenStreetMap; the baked rail missed the San
+// Martín line through San Miguel): rail replaces the map's rail, [kind, name, flat]; platforms [flat, ...];
+// stations [[x, y, name], ...]. Fetched with:
+//   node tools/fetch/overpass.js tools/raw/sm-rail-osm.json "[out:json][timeout:120][bbox:S,W,N,E];(way[railway~"^(rail|platform)$"];
+//   way[public_transport=platform][train=yes];node[railway=station];);out geom tags;"
+const RF = path.join(__dirname, 'raw', 'sm-rail-osm.json');
+if (fs.existsSync(RF)) {
+  const R = JSON.parse(fs.readFileSync(RF, 'utf8')), rail = [], platforms = [], stations = [];
+  const toU = (g) => { const m = F.toM(g.lon, g.lat); return [Math.round(m[0] / U), Math.round(m[1] / U)]; };
+  R.elements.forEach((e) => {
+    const t = e.tags || {};
+    if (e.type === 'node' && t.railway === 'station') { const p = toU(e); stations.push([p[0], p[1], t.name || '']); return; }
+    if (!e.geometry) return;
+    const flatPts = []; e.geometry.forEach((g) => { const p = toU(g); flatPts.push(p[0], p[1]); });
+    if (t.railway === 'rail') rail.push([t.usage || 'rail', t.name || '', flatPts]);
+    else platforms.push(flatPts);
+  });
+  M.rail = rail; M.platforms = platforms; M.stations = stations;
+  console.log('Vías ' + rail.length + ', andenes ' + platforms.length + ', estaciones ' + stations.length + '.');
+}
 const start = text.indexOf('L.data.maps.sanmiguel = '), end = text.indexOf('};', start) + 2;
 fs.writeFileSync(FILE, text.slice(0, start) + 'L.data.maps.sanmiguel = ' + JSON.stringify(M) + ';' + text.slice(end));
 console.log('Árboles ' + trees.length / 2 + ', semáforos ' + signals.length / 2 + ', números de casa ' + addrs.length + ' (dentro del partido).');

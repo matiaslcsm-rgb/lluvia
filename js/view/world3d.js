@@ -21,7 +21,7 @@
     new T.GLTFLoader().load('models/' + name + '.glb' + (v ? '?v=' + v : ''), function (gl) {
       gl.scene.traverse(function (o) { if (o.isMesh) { o.frustumCulled = false; } });
       MODELS[name] = { ready: true, scene: gl.scene, clips: gl.animations };
-      figures.forEach(function (f) { scene.remove(f); }); figures.clear(); // redo the figures with the model
+      if (name === 'zombi') { figures.forEach(function (f) { scene.remove(f); }); figures.clear(); } // redo the figures with the model
     }, undefined, function () { MODELS[name] = { ready: false, failed: true }; });
   }
   // A figure from a model: its own copy of the skeleton, an animation player and its clips by name.
@@ -37,6 +37,23 @@
     scene.add(gr);
     return gr;
   }
+  // The places people recognize (data/landmarks.js, models in Blender): one copy each, on their anchor.
+  var marks = {};
+  function landmarks(g, px, pz, here) {
+    (L.data.landmarks || []).forEach(function (lm) {
+      var near = Math.hypot(lm.anchor[0] - px, lm.anchor[1] - pz) < 700;
+      if (near) loadModel(lm.model);
+      var md = MODELS[lm.model], inst = marks[lm.id];
+      if (!inst && near && md && md.ready) {
+        inst = marks[lm.id] = md.scene.clone(true);
+        inst.position.set(lm.anchor[0], 0, lm.anchor[1]);
+        scene.add(inst);
+      }
+      if (inst) inst.visible = near && !(here && here.index === lm.building); // inside it, its rooms show instead
+    });
+  }
+  function landmarkBuildings() { var o = {}; (L.data.landmarks || []).forEach(function (lm) { if (lm.building >= 0) o[lm.building] = true; }); return o; }
+
   function play(f, name) {
     var u = f.userData, next = u.acts[name];
     if (!next || u.cur === name) return;
@@ -159,6 +176,10 @@
     var city = g.city, M = city.map, s = city.scale, U = M.unit, B = new Builder(), r = 230;
     var roadC = C(0x44464c), walkC = C(0x7a7872), curbC = C(0x9a9890), parkC = C(0x456b38), glassC = C(0x2a3540), frameC = C(0xb9b2a4), doorC = C(0x4e3a28);
     var FACADE = [0xa89f90, 0x9a9184, 0xb5ab98, 0x8f8a80, 0xc2b8a3, 0x9c8e7c, 0xa3a6a0, 0xb0a08a];
+    // The streets' and plazas' boxes (the 2D view makes them on its first frame; the 3D may come first).
+    var bb = function (pts) { var b = [Infinity, Infinity, -Infinity, -Infinity]; pts.forEach(function (q) { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); }); return b; };
+    city.roads.forEach(function (rd) { if (!rd.box) rd.box = bb(rd.pts); });
+    city.parks.forEach(function (pk) { if (!pk.box) pk.box = bb(pk.pts); });
     // Plazas and streets.
     city.parks.forEach(function (pk) {
       var b = pk.box; if (b[2] / s < mx - r || b[0] / s > mx + r || b[3] / s < mz - r || b[1] / s > mz + r) return;
@@ -178,14 +199,28 @@
         });
       }
     });
+    // Railways (OpenStreetMap): ballast and two rails.
+    var ballastC = C(0x5a5248), railC = C(0x8a8c90);
+    (M.rail || []).forEach(function (rl) {
+      var f = rl[2];
+      for (var i = 2; i + 1 < f.length; i += 2) {
+        var ax = f[i - 2] * U, az = f[i - 1] * U, bx = f[i] * U, bz = f[i + 1] * U;
+        if (Math.min(Math.abs(ax - mx), Math.abs(bx - mx)) > r || Math.min(Math.abs(az - mz), Math.abs(bz - mz)) > r) continue;
+        var dl = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / dl, nz = (bx - ax) / dl;
+        B.wall(ax, az, bx, bz, 3.2, 0, 0.12, ballastC);
+        [-0.72, 0.72].forEach(function (o) { B.wall(ax + nx * o, az + nz * o, bx + nx * o, bz + nz * o, 0.08, 0.12, 0.28, railC); });
+      }
+    });
     // Trees (the real ones and the street and park trees the 2D map adds) and traffic lights.
     var P = L.mapdraw && L.mapdraw.prepare ? L.mapdraw.prepare(M) : null, trunkC = C(0x4a3a2a), leafA = C(0x2f5527), leafB = C(0x3a6a2c), poleC = C(0x26282c);
     if (P) {
       P.trees.forEach(function (tr) {
         if (Math.abs(tr.x - mx) > r || Math.abs(tr.y - mz) > r) return;
-        B.wall(tr.x - 0.15, tr.y, tr.x + 0.15, tr.y, 0.3, 0, 2.6, trunkC);
-        var cr = tr.r * 0.8;
-        B.wall(tr.x - cr, tr.y, tr.x + cr, tr.y, cr * 2, 2.2, 2.2 + cr * 1.6, tr.s < 0.5 ? leafA : leafB);
+        // A trunk, and a crown of two boxes turned 45° to each other (rounder than one), above your head.
+        B.wall(tr.x - 0.15, tr.y, tr.x + 0.15, tr.y, 0.3, 0, 3.4, trunkC);
+        var cr = tr.r * 0.62, lc = tr.s < 0.5 ? leafA : leafB, lc2 = lc.clone().multiplyScalar(1.12);
+        B.wall(tr.x - cr, tr.y, tr.x + cr, tr.y, cr * 2, 3.0, 3.0 + cr * 1.5, lc);
+        B.wall(tr.x - cr * 0.62, tr.y - cr * 0.62, tr.x + cr * 0.62, tr.y + cr * 0.62, cr * 1.75, 3.3, 3.3 + cr * 1.6, lc2);
       });
       P.signals.forEach(function (sg) {
         if (Math.abs(sg.x - mx) > r || Math.abs(sg.y - mz) > r) return;
@@ -194,8 +229,9 @@
       });
     }
     // Buildings: walls up to their floors, the roof on top.
+    var LMB = landmarkBuildings();
     buildingsNear(city, mx, mz, r).forEach(function (i) {
-      if (i === skip) return;
+      if (i === skip || LMB[i]) return; // the landmarks are their own models
       var row = M.buildings[i], raw = row[0], pts = [];
       for (var j = 0; j + 1 < raw.length; j += 2) pts.push([raw[j] * U, raw[j + 1] * U]);
       if (Math.hypot(pts[0][0] - mx, pts[0][1] - mz) > r) return;
@@ -225,6 +261,90 @@
     });
     if (cityMesh) { scene.remove(cityMesh); cityMesh.geometry.dispose(); }
     cityMesh = B.mesh(); scene.add(cityMesh);
+  }
+
+  // ---- Street signs at the corners (the real names, OpenStreetMap) ----
+  // Where two named streets meet: a post on the corner with a plate along each street. The plates are drawn
+  // once per name (a small picture) and shared.
+  var signGroup = null, plates = {}, SIGN = null;
+  function plateMat(name) {
+    if (plates[name]) return plates[name];
+    var c = document.createElement('canvas'); c.width = 256; c.height = 48;
+    var x = c.getContext('2d');
+    x.fillStyle = '#1f3d6b'; x.fillRect(0, 0, 256, 48);
+    x.strokeStyle = '#e8e4da'; x.lineWidth = 3; x.strokeRect(3, 3, 250, 42);
+    var t = name.replace(/^(Avenida|Av\.)\s+/i, 'Av. ').toUpperCase(), fs = 26;
+    x.font = '700 ' + fs + 'px system-ui, sans-serif';
+    while (x.measureText(t).width > 236 && fs > 12) { fs--; x.font = '700 ' + fs + 'px system-ui, sans-serif'; }
+    x.fillStyle = '#f2efe6'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 128, 26);
+    var tex = new T.CanvasTexture(c); tex.anisotropy = 4;
+    return (plates[name] = new T.MeshLambertMaterial({ map: tex })); // one side: the sign has a face each way
+  }
+  function buildSigns(g, mx, mz) {
+    var city = g.city, s = city.scale, r = 160, nodes = new Map();
+    if (!SIGN) SIGN = { post: new T.CylinderGeometry(0.04, 0.04, 3.1, 6), plate: new T.PlaneGeometry(1.5, 0.28), postMat: new T.MeshLambertMaterial({ color: 0x2a2c30 }) };
+    // The street segments near you, then where two segments of different names meet (or end within 1.5 m of each
+    // other: the baked map simplified the lines, so crossings don't always share a point).
+    var segs = [];
+    city.roads.forEach(function (rd) {
+      if (!rd.name) return;
+      var b = rd.box || [0, 0, 0, 0];
+      if (b[2] / s < mx - r || b[0] / s > mx + r || b[3] / s < mz - r || b[1] / s > mz + r) return;
+      for (var k = 1; k < rd.pts.length; k++) {
+        var ax = rd.pts[k - 1][0] / s, az = rd.pts[k - 1][1] / s, bx = rd.pts[k][0] / s, bz = rd.pts[k][1] / s;
+        if (Math.min(Math.abs(ax - mx), Math.abs(bx - mx)) > r || Math.min(Math.abs(az - mz), Math.abs(bz - mz)) > r) continue;
+        segs.push({ name: rd.name, ax: ax, az: az, bx: bx, bz: bz, w: rd.w / s });
+      }
+    });
+    var meet = function (p, q) {
+      var rx = p.bx - p.ax, rz = p.bz - p.az, sx = q.bx - q.ax, sz = q.bz - q.az, den = rx * sz - rz * sx;
+      if (Math.abs(den) < 1e-6) return null;
+      var t = ((q.ax - p.ax) * sz - (q.az - p.az) * sx) / den, u = ((q.ax - p.ax) * rz - (q.az - p.az) * rx) / den;
+      var lp = Math.hypot(rx, rz) || 1, lq = Math.hypot(sx, sz) || 1, et = 1.5 / lp, eu = 1.5 / lq;
+      if (t < -et || t > 1 + et || u < -eu || u > 1 + eu) return null;
+      return [p.ax + rx * t, p.az + rz * t];
+    };
+    // Only segments whose boxes touch (a 25 m grid keeps it quick).
+    var grid = new Map(), G = 25, pairs = new Set();
+    segs.forEach(function (sg, i) {
+      for (var gx = Math.floor((Math.min(sg.ax, sg.bx) - 2) / G); gx <= Math.floor((Math.max(sg.ax, sg.bx) + 2) / G); gx++)
+        for (var gz = Math.floor((Math.min(sg.az, sg.bz) - 2) / G); gz <= Math.floor((Math.max(sg.az, sg.bz) + 2) / G); gz++) {
+          var gk = gx + ',' + gz, cell = grid.get(gk) || grid.set(gk, []).get(gk);
+          cell.forEach(function (j) { pairs.add(j * 100000 + i); });
+          cell.push(i);
+        }
+    });
+    pairs.forEach(function (pk) {
+      var p = segs[Math.floor(pk / 100000)], q = segs[pk % 100000];
+      if (p.name === q.name) return;
+      var at = meet(p, q);
+      if (!at) return;
+      var key = Math.round(at[0] / 4) + ',' + Math.round(at[1] / 4); // one sign per corner (4 m)
+      if (nodes.has(key)) return;
+      nodes.set(key, { x: at[0], z: at[1], ways: [{ name: p.name, dx: p.bx - p.ax, dz: p.bz - p.az, w: p.w }, { name: q.name, dx: q.bx - q.ax, dz: q.bz - q.az, w: q.w }] });
+    });
+    if (signGroup) { scene.remove(signGroup); }
+    signGroup = new T.Group();
+    nodes.forEach(function (n) {
+      if (n.ways.length < 2) return;
+      var a = n.ways[0], b = n.ways[1], la = Math.hypot(a.dx, a.dz) || 1, lb = Math.hypot(b.dx, b.dz) || 1;
+      // On the corner between the two streets, on the sidewalk.
+      var ox = -(a.dx / la + b.dx / lb), oz = -(a.dz / la + b.dz / lb), ol = Math.hypot(ox, oz) || 1, d = Math.max(a.w, b.w) / 2 + 1.2;
+      var px = n.x + ox / ol * d, pz = n.z + oz / ol * d;
+      var post = new T.Mesh(SIGN.post, SIGN.postMat); post.position.set(px, 1.55, pz); signGroup.add(post);
+      [a, b].forEach(function (w, i) {
+        // Two faces back to back, so it reads right from both sides of the street.
+        [0, Math.PI].forEach(function (turn) {
+          var pl = new T.Mesh(SIGN.plate, plateMat(w.name));
+          pl.position.set(px, 2.75 + i * 0.32, pz);
+          pl.rotation.y = -Math.atan2(w.dz, w.dx) + turn; // along its street
+          signGroup.add(pl);
+        });
+      });
+    });
+    scene.add(signGroup);
+    V.signs = signGroup.children.length; // how many pieces (for checking)
+    V.signAt = signGroup.children.filter(function (o) { return o.geometry === SIGN.post; }).map(function (o) { return [o.position.x, o.position.z]; });
   }
 
   // ---- The house you are in, inside, on your floor ----
@@ -328,9 +448,10 @@
     if (cv.width !== W || cv.height !== H) { R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
     // The house you are in (drawn inside) and the city around (rebuilt when you walk far or go in or out).
     var here = L.planHere ? L.planHere(city, p) : null, fl = p.floor || 0, hk = here ? here.index + ':' + fl + ':' + JSON.stringify(g.barricades || {}).length : '';
-    if (!cityAt || Math.hypot(px - cityAt.x, pz - cityAt.z) > 90 || cityAt.skip !== (here ? here.index : -1)) { buildCity(g, px, pz, here ? here.index : -1); cityAt = { x: px, z: pz, skip: here ? here.index : -1 }; }
+    if (!cityAt || Math.hypot(px - cityAt.x, pz - cityAt.z) > 90 || cityAt.skip !== (here ? here.index : -1)) { buildCity(g, px, pz, here ? here.index : -1); buildSigns(g, px, pz); cityAt = { x: px, z: pz, skip: here ? here.index : -1 }; }
     if (hk !== houseKey) { houseKey = hk; if (here) buildHouse(g, here, fl); else { if (houseMesh) { scene.remove(houseMesh); houseMesh = null; } if (ceilMesh) { scene.remove(ceilMesh); ceilMesh = null; } } }
     if (ceilMesh) ceilMesh.visible = V.fp;
+    landmarks(g, px, pz, here);
     if (L.ui.current && V.fp) unlock(); // a window open: the mouse is yours
     // People, zombies, you.
     loadModel('zombi');
