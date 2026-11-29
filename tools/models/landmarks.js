@@ -45,6 +45,16 @@ building('municipalidad', 'Municipalidad de San Miguel');
   });
   // The cathedral's direction from the plaza (its facade looks at the plaza).
   out.plaza = { name: 'Plaza de San Miguel', park: best.k, anchor: best.c.map((v) => +v.toFixed(2)), outline: rel(best.pts, best.c) };
+  // The middle: the smallest closed ring of paths inside it (the paving and the monument go in it).
+  let ring = null, ra = Infinity;
+  M.roads.forEach((r) => {
+    if (r[0] !== 'footway' && r[0] !== 'pedestrian' && r[0] !== 'path') return;
+    const p = flat(r[2]), a = p[0], z = p[p.length - 1];
+    if (p.length < 5 || Math.hypot(a[0] - z[0], a[1] - z[1]) > 0.6 || !p.every((q) => inside(best.pts, q[0], q[1]))) return;
+    let ar = 0; for (let i = 1; i < p.length; i++) ar += p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1];
+    if (Math.abs(ar / 2) < ra) { ra = Math.abs(ar / 2); ring = p; }
+  });
+  if (ring) out.plaza.ring = rel(ring.slice(0, -1), best.c);
 }
 
 // The station: the point on the railway nearest to "Estación San Miguel", the direction of the tracks there.

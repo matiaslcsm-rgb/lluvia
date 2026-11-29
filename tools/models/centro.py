@@ -266,8 +266,7 @@ def vecinos(S, P, R3, F, A, Z, Abox, BEL, PER, GE, BACK, SHOP, TWO, QCH):
 def plaza():
     clear(); P = colors(); S = Shapes('plaza'); Lm = LM['plaza']
     Z = Vector((0, 0, 1))
-    # Red paving around the monument.
-    S.ocyl((0, 0, 0.02), 15, 0.04, Z, P['baldosa'], 24)
+    # Everything around the monument is built at the origin and then moved to the middle of the ring of paths.
     # The low planter with tall grasses.
     S.ocyl((0, 0, 0.28), 5.6, 0.56, Z, P['cantero'], 8)
     S.ocyl((0, 0, 0.3), 5.2, 0.6, Z, P['tierra'], 8)
@@ -299,6 +298,33 @@ def plaza():
             fa = f * math.pi * 2 / 16 + k; d = Vector((math.cos(fa), math.sin(fa), 0))
             tip = Vector((x, y, h)) + d * 3.4 - Z * (0.6 + (f % 3) * 0.5)
             S.seg((x, y, h + 0.2), tip, 0.55, 0.05, P['fronda'] if f % 5 else P['seca'])
+    # White lamp posts with three globes.
+    for k in range(10):
+        a = k * math.pi / 5 + 0.2; r = 11 if k % 2 else 18
+        x, y = math.cos(a) * r, math.sin(a) * r
+        S.ocyl((x, y, 1.8), 0.08, 3.6, Z, P['farol'], 8)
+        for g in range(3):
+            ga = g * 2.094; gx, gy = x + math.cos(ga) * 0.35, y + math.sin(ga) * 0.35
+            S.seg((x, y, 3.4), (gx, gy, 3.6), 0.04, 0.04, P['farol'])
+            S.ocyl((gx, gy, 3.85), 0.2, 0.42, Z, P['globo'], 10)
+    # Benches facing the monument.
+    for k in range(12):
+        a = k * math.pi / 6; r = 9
+        S.box((math.cos(a) * r, math.sin(a) * r, 0.45), (1.8, 0.5, 0.08), P['negro'], a + math.pi / 2)
+        S.box((math.cos(a) * (r + 0.28), math.sin(a) * (r + 0.28), 0.75), (1.8, 0.06, 0.5), P['negro'], a + math.pi / 2)
+    # The middle of the plaza: the ring of paths (red paving inside it, up to the paths), and what is around the
+    # monument goes there.
+    ring = [B(p) for p in Lm.get('ring', [])]
+    mid = Vector((sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring), 0)) if ring else Vector((0, 0, 0))
+    bmesh.ops.translate(S.bm, vec=mid, verts=list(S.bm.verts))
+    if ring:
+        # One flat face facing up, just above the ground (the ring is not convex, so no extrusion).
+        vb = [S.bm.verts.new((p[0], p[1], 0.06)) for p in ring]
+        fc = S.bm.faces.new(vb); fc.normal_update()
+        if fc.normal.z < 0: fc.normal_flip()
+        S._m(vb, P['baldosa'])
+    else:
+        S.ocyl((0, 0, 0.02), 15, 0.04, Z, P['baldosa'], 24)
     # Plane trees (plátanos) along the plaza's edge, inside its real outline.
     out = [B(p) for p in Lm['outline']]
     def inside(x, y):
@@ -315,20 +341,6 @@ def plaza():
         S.ocyl((x, y, h / 2), 0.32, h, Z, P['palmera'], 8, r2=0.24)
         for j, (dx, dy, dz, rr) in enumerate([(0, 0, h + 1.2, 3.4), (1.4, 0.6, h + 0.4, 2.4), (-1.2, -0.9, h + 0.6, 2.6), (0.3, -1.5, h + 2.2, 2.2)]):
             S.ocyl((x + dx, y + dy, dz), rr, rr * 1.1, Z, P['verde'] if j % 2 else P['fronda'], 9, r2=rr * 0.55)
-    # White lamp posts with three globes.
-    for k in range(10):
-        a = k * math.pi / 5 + 0.2; r = 11 if k % 2 else 18
-        x, y = math.cos(a) * r, math.sin(a) * r
-        S.ocyl((x, y, 1.8), 0.08, 3.6, Z, P['farol'], 8)
-        for g in range(3):
-            ga = g * 2.094; gx, gy = x + math.cos(ga) * 0.35, y + math.sin(ga) * 0.35
-            S.seg((x, y, 3.4), (gx, gy, 3.6), 0.04, 0.04, P['farol'])
-            S.ocyl((gx, gy, 3.85), 0.2, 0.42, Z, P['globo'], 10)
-    # Benches facing the monument.
-    for k in range(12):
-        a = k * math.pi / 6; r = 9
-        S.box((math.cos(a) * r, math.sin(a) * r, 0.45), (1.8, 0.5, 0.08), P['negro'], a + math.pi / 2)
-        S.box((math.cos(a) * (r + 0.28), math.sin(a) * (r + 0.28), 0.75), (1.8, 0.06, 0.5), P['negro'], a + math.pi / 2)
     ob = S.build(); export_static('plaza', ob); look(ob, 'plaza2', dist=30, height=10, angle=200)
 
 
