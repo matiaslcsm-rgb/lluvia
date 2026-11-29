@@ -78,7 +78,8 @@
   };
   // C: first person on and off (it turns the 3D on if it was off).
   function game() { return document.getElementById('game'); }
-  function lock() { var c = game(); if (c && c.requestPointerLock && document.pointerLockElement !== c) try { c.requestPointerLock(); } catch (e) {} }
+  // The browser may refuse to hold the mouse (no click yet, the tab in the back): then a click on the game does it.
+  function lock() { var c = game(); if (c && c.requestPointerLock && document.pointerLockElement !== c) try { var pr = c.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
   function unlock() { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); }
   V.toggleFp = function (g) {
     if (!init()) return false;
