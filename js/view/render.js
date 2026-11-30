@@ -219,6 +219,7 @@
   // The quiet HUD of the city (data/look.js, hud): small, muted, top left. Life as a thin bar with your lives as
   // marks under it, the level and its progress as a thinner line.
   function quietHud(ctx, g, p, need) {
+    if (g.walk) return; // the walk (js/walk.js): no life, level or clock, only the map
     var C = L.data.look.hud, x = 18, y = 20;
     ctx.globalAlpha = 0.85;
     bar(ctx, x, y, 150, 6, p.hp / p.stats.maxHp, C.life);

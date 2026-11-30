@@ -139,6 +139,13 @@ comprobar.
     Al final, cuando se habla de toda la ciudad (el usuario: "sumar una vista aérea del mapa total"), el mapa entero
     del partido dibujado plano: desde la plaza la cámara se aleja hasta mostrar los 118.532 edificios, y ahí aparece la
     pregunta de la semana (28,5 s en total). Todo el reel se graba con `tools/promo/reel.js` (cómo, arriba del archivo).
+  - **El paseo, "Recorrer San Miguel"** (el usuario: "seguir con el mapa"): el link `…/lluvia/?paseo` (o el botón
+    del menú) abre solo el mapa, en 3D, en la plaza: sin zombis, gente, hambre ni heridas, siempre al mediodía y sin
+    barras del juego. Un panel abajo a la izquierda salta a la Plaza, la Catedral, Belgrano y Perón, la Estación y la
+    Municipalidad (`data/walk.js`: dónde parás y qué mirás), cambia a 2D o primera persona y saca una foto con el
+    nombre en la esquina. La cámara mira hacia el lugar y se gira con Q / E; WASD camina hacia donde muestra la
+    pantalla; en el celular, arrastrando el dedo. `js/walk.js`, `js/view/paseo.js`, pruebas en `tests/paseo.test.js`.
+    La página de presentación lleva a ese link.
 
 ## Decisiones abiertas
 - Las facciones y los finales (`docs/FACCIONES.md`): cuáles primero (van después de los NPC, de a una o dos).

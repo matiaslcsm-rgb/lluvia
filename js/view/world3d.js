@@ -511,8 +511,15 @@
     } else {
       if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
       var tl = V.tilt * Math.PI / 180;
-      cam.position.set(px, py + V.dist * Math.sin(tl), pz + V.dist * Math.cos(tl));
-      cam.lookAt(px, py + 0.8, pz);
+      if (V.around !== undefined) {
+        // Turned (the walk, js/view/paseo.js): behind you, looking the way V.around points, a little ahead of you.
+        var ca = Math.cos(V.around), sa = Math.sin(V.around), back = V.dist * Math.cos(tl);
+        cam.position.set(px - ca * back, py + V.dist * Math.sin(tl), pz - sa * back);
+        cam.lookAt(px + ca * 6, py + 0.8, pz + sa * 6);
+      } else {
+        cam.position.set(px, py + V.dist * Math.sin(tl), pz + V.dist * Math.cos(tl));
+        cam.lookAt(px, py + 0.8, pz);
+      }
     }
     R.render(scene, cam);
   };

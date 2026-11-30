@@ -276,6 +276,7 @@
     if (g.night && L.updateBarricades) L.updateBarricades(g, dt); // zombies banging on doors and windows (js/barricade.js)
     if (g.refuge && L.updateRefuge) L.updateRefuge(g);            // a day without being knocked out (js/refuge.js)
     if ((g.god || g.infAmmo) && L.updateDebug) L.updateDebug(g);                  // invincible, from the test menu (js/debug.js)
+    if (g.walk && L.updateWalk) L.updateWalk(g);                  // the walk: the city alone, always midday (js/walk.js)
     if (g.night) spawnByClock(g, dt);
     else if (g.spawning) { spawn(g, dt); spawnBoss(g); spawnMini(g); spawnWave(g); }
     buildGrid(g);

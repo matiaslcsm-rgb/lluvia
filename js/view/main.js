@@ -30,22 +30,35 @@
   // (L.ui.mapPick + L.loadCity can still download any other place; they are not on the menu for now.)
   // Building the whole city takes about a second: it is built once and kept for the next matches.
   var homeCity = null;
-  function start(characterId, isDaily, save) {
+  function start(characterId, isDaily, save, walk) {
     daily = !!isDaily;
     var seed = save ? save.seed : daily ? L.dailySeed(new Date()) : (Date.now() >>> 0) || 1;
-    if (homeCity) { begin(characterId, seed, homeCity, null, save); return; }
+    if (homeCity) { begin(characterId, seed, homeCity, null, save, walk); return; }
     L.ui.loading('Armando San Miguel...');
     setTimeout(function () {
       homeCity = L.cityHome(seed);
       // The real map's trees, crosswalks and terrain are worked out here too, not on the first frame.
       if (homeCity.map) { L.mapdraw.prepare(homeCity.map); L.mapdraw.terrain(homeCity.map); }
-      begin(characterId, seed, homeCity, null, save);
+      begin(characterId, seed, homeCity, null, save, walk);
     }, 30);
   }
 
   // Movement plus the gun: aim at the mouse (the camera keeps you in the middle), hold the button to shoot.
   function playerInput() {
-    var v = L.input.vector(), g = game(), mouse = L.input.mouse;
+    var v = L.input.vector(), g = game(), mouse = L.input.mouse, V3 = L.view3d;
+    // The walk (js/walk.js): in first person you go where you look; behind you, Q / E turn the camera and WASD go
+    // the way the screen shows (up is ahead).
+    if (g && g.walk) {
+      if (V3 && V3.on && V3.fp) V3.fpInput(g, v);
+      else if (V3 && V3.on && V3.around !== undefined) {
+        var turn = 1.6 * (L.frameDt || 0);
+        if (L.input.key('KeyQ')) V3.around -= turn;
+        if (L.input.key('KeyE')) V3.around += turn;
+        var r = V3.around + Math.PI / 2, c = Math.cos(r), sn = Math.sin(r), vx = v.x || 0, vy = v.y || 0;
+        v.x = vx * c - vy * sn; v.y = vx * sn + vy * c;
+      }
+      return v;
+    }
     if (g && g.player.gun) {
       v.aimX = g.player.x - canvas.width / 2 + mouse.x;
       v.aimY = g.player.y - canvas.height / 2 + mouse.y;
@@ -70,9 +83,12 @@
     return v;
   }
 
-  function begin(characterId, seed, city, msg, save) {
+  // The walk, "Recorrer San Miguel" (js/walk.js): the map alone, in 3D, with its panel (js/view/paseo.js).
+  function walk() { start(L.data.characters[0].id, false, null, true); }
+
+  function begin(characterId, seed, city, msg, save, walk) {
     L.fx.clear();
-    var mode = L.data.mode || {};
+    var mode = walk ? { solo: true, explore: true, gunsOnly: true } : L.data.mode || {};
     match = L.createMatch({ seed: seed, characterId: characterId, viewW: canvas.width, viewH: canvas.height, profile: L.profile, storm: !daily && !!L.ui.storm && L.isUnlocked(L.profile, 'tormenta'),
       pacts: daily ? [] : (L.ui.pacts || []).filter(function (id) { return L.isUnlocked(L.profile, id); }), city: city,
       solo: mode.solo, gunsOnly: mode.gunsOnly, gun: mode.startGun, explore: mode.explore, night: mode.night });
@@ -86,6 +102,15 @@
     else if (city.name && !g.refuge) L.toast(g, g.night ? 'Arrancás en la plaza de ' + city.name + '. De día hay pocos zombis; de noche salen todos. F prende la linterna.'
       : g.explore ? 'Arrancás en la plaza de ' + city.name + '. Recorré el mapa: por ahora no hay nadie más.'
       : 'Arrancás en la plaza de ' + city.name + '. El Sol Amarillo volvió loca a la gente: no te dejes agarrar.', '#ffd23f');
+    if (walk) {
+      L.makeWalk(g); g.toasts.length = 0;   // the panel says what to do (js/view/paseo.js)
+      if (L.view3d && !L.view3d.on) L.view3d.toggle();
+      if (L.view3d) { L.view3d.dist = 30; L.view3d.tilt = 48; L.view3d.around = g.player.aim; } // above the roofs and the trees, facing the place
+      if (L.paseo) L.paseo.show(g);
+    } else {
+      if (L.paseo) L.paseo.hide();
+      if (L.view3d) L.view3d.around = undefined; // the game's camera: always from the south
+    }
     reward = null;
     paused = false;
     L.ui.hide();
@@ -170,7 +195,7 @@
     if (L.ui.current === 'status') { toggleStatus(); return; }
     if (L.ui.current === 'craft') { toggleCraft(); return; }
     if (L.ui.current === 'inventory') { toggleInventory(); return; }
-    if (!match || match.over || game().choice) return;
+    if (!match || match.over || game().choice || game().walk) return; // the walk has no pause: nothing happens in it
     paused = !paused;
     if (paused) L.ui.pause(togglePause); else L.ui.hide();
   }
@@ -199,8 +224,9 @@
   // The start screen; you play the first character (the old character select stays in the code, off the menu).
   function menu() {
     match = null;
+    if (L.paseo) L.paseo.hide();
     var save = L.readSave();
-    L.ui.title(function () { start(L.data.characters[0].id); }, save ? function () { start(L.data.characters[0].id, false, L.readSave()); } : null);
+    L.ui.title(function () { start(L.data.characters[0].id); }, save ? function () { start(L.data.characters[0].id, false, L.readSave()); } : null, walk);
   }
   function endless() { if (L.startEndless(match)) { seen.over = false; L.ui.hide(); } }
 
@@ -298,7 +324,7 @@
       L.fx.consume(game().events);
       if (match.duel && match.duel.events) L.fx.consume(match.duel.events);
       matchSounds();
-      L.tips.check(match);
+      if (!game().walk) L.tips.check(match); // the game's tips: not on the walk
       var g = game();
       if (!match.over && g.choice && L.ui.current !== 'choice') L.ui.choice(g.choice, pick, g);
       if (g.openPiece && L.ui.current !== 'piece') { paused = true; L.ui.piece(g, closePiece); }
@@ -319,7 +345,7 @@
       if (L.view3d && L.view3d.on && match && game().city) L.view3d.render(game(), canvas.width, canvas.height); // the 3D trial (V)
       L.render(game(), ctx, canvas.width, canvas.height, match);
     }
-    if (match && !match.over) L.tips.draw(ctx, canvas.width, paused ? 0 : dt);
+    if (match && !match.over && !game().walk) L.tips.draw(ctx, canvas.width, paused ? 0 : dt);
     requestAnimationFrame(frame);
   }
 
@@ -347,6 +373,7 @@
 
   addEventListener('resize', resize);
   resize();
-  menu();
+  // ?paseo in the address opens the walk straight away (the link to share: San Miguel Virtual).
+  if (/[?&](paseo|mapa)(=|&|$)/.test(location.search)) walk(); else menu();
   requestAnimationFrame(function (t) { last = t; frame(t); });
 })(this.Lluvia = this.Lluvia || {});
