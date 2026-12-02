@@ -44,6 +44,14 @@ test('planeta: tables are numbered and clicks find the right thing, turned or no
   assert.notStrictEqual(P.hitTest(plan, 11.8, 10).id, bar.id);
 });
 
+test('planeta: a long green gazebo is a row of 3 x 3 roofs', () => {
+  const P = Planeta, plan = P.emptyPlan();
+  const g = P.makeItem(plan, 'gazebo', 0, 0, { w: 12 });
+  assert.strictEqual(P.modules(g), 4);
+  assert.strictEqual(P.tentPosts(g).length, 10, 'posts at both sides of each joint');
+  assert.strictEqual(P.modules(P.makeItem(plan, 'carpagrande', 0, 0)), 1, 'a big tent is one roof');
+});
+
 test('planeta: undo and redo walk the saved plans', () => {
   const P = Planeta, h = new P.History();
   h.reset('a'); h.push('b'); h.push('c');
@@ -69,7 +77,14 @@ test('planeta: a saved plan reads back the same and junk is dropped', () => {
 
 test("planeta: this year's sketch has five columns of 96 and the stage at the bottom", () => {
   const P = Planeta, plan = P.defaultPlan(), st = P.stats(plan);
-  const cols = plan.items.filter((it) => it.type === 'columna');
+  const cols = plan.items.filter((it) => it.type === 'columna' && it.seats > 0);
+  // the stations are tablones without chairs, each under its row of gazebos
+  const stations = plan.items.filter((it) => it.type === 'columna' && !it.seats);
+  assert.strictEqual(stations.length, 4);
+  for (const s of stations) {
+    const roof = plan.items.find((g) => g.type === 'gazebo' && g.x === s.x && g.y === s.y);
+    assert.ok(roof && roof.w >= s.w, `${s.label} is under its gazebos`);
+  }
   assert.deepStrictEqual(cols.map((c) => c.label), ['Melo', 'Thomas', 'Romi', 'Checho', 'Nicol']);
   assert.strictEqual(st.seats, 480);
   const stage = plan.items.find((it) => it.type === 'escenario' && /Escenario/.test(it.label));

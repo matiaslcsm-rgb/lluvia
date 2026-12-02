@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const P = window.Planeta;
-  const KEY = 'planeta.plan.v1', UIKEY = 'planeta.ui.v1';
+  const KEY = 'planeta.plan.v2', UIKEY = 'planeta.ui.v1';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = P.fmt;
@@ -369,21 +369,24 @@
 
   function renderSummary() {
     const st = P.stats(app.plan);
-    let tablones = 0, columns = 0, round = 0;
+    let tablones = 0, columns = 0, round = 0, gazebos = 0;
     for (const it of app.plan.items) {
       const t = P.typeOf(it);
-      if (t.row) { tablones += it.n * it.tramos; columns++; }
-      else if (it.type === 'tablon') tablones++;
+      if (t.row) { tablones += it.n * it.tramos; if (it.seats) columns++; }
+      else if (t.trestle) tablones++;
       else if (t.shape === 'roundTable') round++;
+      if (t.modular) gazebos += P.modules(it);
     }
     const rows = [];
     rows.push(`<div class="stat big"><span>Lugares sentados</span><b>${st.seats}</b></div>`);
-    if (columns) rows.push(`<div class="stat"><span>Columnas de tablones</span><b>${columns}</b></div>`);
-    if (tablones) rows.push(`<div class="stat"><span>Tablones (2,44 × 1,22)</span><b>${tablones}</b></div>`);
+    if (columns) rows.push(`<div class="stat"><span>Columnas de mesas</span><b>${columns}</b></div>`);
+    if (tablones) rows.push(`<div class="stat"><span>Tablones (2,44 × 1,22), todos</span><b>${tablones}</b></div>`);
+    if (tablones) rows.push(`<div class="stat"><span>Caballetes</span><b>${tablones * 2}</b></div>`);
     if (round) rows.push(`<div class="stat"><span>Mesas redondas</span><b>${round}</b></div>`);
-    rows.push(`<div class="stat"><span>Sillas</span><b>${st.seats}</b></div>`);
+    rows.push(`<div class="stat"><span>Sillas negras de plástico</span><b>${st.seats}</b></div>`);
+    if (gazebos) rows.push(`<div class="stat"><span>Gazebos verdes (3 × 3)</span><b>${gazebos}</b></div>`);
     if (st.guests) rows.push(`<div class="stat"><span>Ya anotados en mesas</span><b>${st.guests}</b></div>`);
-    const per = app.plan.items.filter((it) => P.typeOf(it).row && it.label);
+    const per = app.plan.items.filter((it) => P.typeOf(it).row && it.label && it.seats);
     const list = per.length ? `<p class="muted" style="margin-top:8px">${per.map((it) => `<b>${esc(it.label)}</b>: ${it.seats}`).join(' · ')}</p>` : '';
     $('#summary').innerHTML = `<h3>Resumen</h3>${rows.join('')}${list}`;
   }

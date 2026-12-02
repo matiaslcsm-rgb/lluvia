@@ -60,6 +60,21 @@
   };
   P.resizable = (it) => !P.typeOf(it).row;
 
+  // A row of gazebos: one 3 x 3 roof per module along its length.
+  P.modules = (it) => (P.typeOf(it).modular ? Math.max(1, Math.round(it.w / Math.max(0.5, it.d))) : 1);
+  // Where the posts of a tent go, in its own frame.
+  P.tentPosts = function (it) {
+    const k = P.modules(it), m = 0.1, out = [];
+    if (k === 1) {
+      const nx = Math.max(1, Math.round(it.w / 5)), ny = Math.max(1, Math.round(it.d / 5));
+      for (let i = 0; i <= nx; i++) { const x = -it.w / 2 + m + ((it.w - 2 * m) * i) / nx; out.push([x, -it.d / 2 + m], [x, it.d / 2 - m]); }
+      for (let j = 1; j < ny; j++) { const y = -it.d / 2 + m + ((it.d - 2 * m) * j) / ny; out.push([-it.w / 2 + m, y], [it.w / 2 - m, y]); }
+      return out;
+    }
+    for (let i = 0; i <= k; i++) { const x = -it.w / 2 + m + ((it.w - 2 * m) * i) / k; out.push([x, -it.d / 2 + m], [x, it.d / 2 - m]); }
+    return out;
+  };
+
   // Free text has no width of its own: it follows the words.
   P.fitText = function (it) { it.w = Math.max(1, (it.label || ' ').length * it.d * 0.56); };
 
@@ -225,14 +240,22 @@
 
     add('terreno', 30, 45, { w: 60, d: 90, locked: true });
 
-    // Grill along the top edge, food and drink counters below it.
-    add('quincho', 43, 2.2, { w: 34, d: 4.4, label: 'Parrilla' });
-    add('parrilla', 36, 1.6, { w: 6 });
-    add('parrilla', 50, 1.6, { w: 6 });
-    add('buffet', 45, 19, { w: 28, d: 1.22, label: 'Despacho (cadetes)' });
-    add('buffet', 46, 29, { w: 28, d: 1.22, label: 'Despacho de comida' });
-    add('barra', 18, 19.5, { w: 12, d: 1.2, label: 'Bebidas (Yiyo)' });
-    add('barra', 19, 30, { w: 12, d: 1.2, label: 'Despacho de bebida (Laura / Ailu)' });
+    // Grills along the top edge under green gazebos, with the tables to put the food together in front.
+    add('gazebo', 43.5, 1.6, { w: 33, label: 'Parrilla' });
+    add('parrilla', 36, 1.3, { w: 6 });
+    add('parrilla', 51, 1.3, { w: 6 });
+    add('gazebo', 43.5, 4.6, { w: 33 });
+    for (const x of [31, 34, 37, 50, 53, 56]) add('armado', x, 4.6);
+
+    // Drink and food stations: tablones on trestles (no chairs) under rows of green gazebos.
+    const station = (x, y, n, label) => {
+      add('gazebo', x, y, { w: Math.ceil((n * P.TABLON) / 3) * 3 });
+      add('columna', x, y, { n, tramos: 1, gap: 0, per: 0, label });
+    };
+    station(45, 19, 11, 'Despacho (cadetes)');
+    station(45, 29, 11, 'Despacho de comida');
+    station(18, 19.5, 5, 'Bebidas (Yiyo)');
+    station(19, 30, 5, 'Despacho de bebida (Laura / Ailu)');
 
     // Five columns of tablones, one per person in charge; Mauro runs them all.
     ['Melo', 'Thomas', 'Romi', 'Checho', 'Nicol'].forEach((name, i) => add('columna', 34 + (i - 2) * 3.6, 53, { rot: 90, label: name }));

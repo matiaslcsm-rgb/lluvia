@@ -147,22 +147,53 @@
     g.userData.dispose.push(tx, m);
   };
 
+  // Parts drawn many times (chairs, trestles) go in instanced meshes: one draw for all of them.
+  function instanced(g, color, parts) {
+    if (!parts.length) return;
+    const im = new T.InstancedMesh(geo.box, mat(color), parts.length);
+    const m = new T.Matrix4();
+    parts.forEach(([pos, q, scale], i) => { m.compose(pos, q, scale); im.setMatrixAt(i, m); });
+    im.castShadow = true; im.receiveShadow = true;
+    g.add(im);
+    g.userData.dispose.push(im);
+  }
+
+  // Black plastic patio chairs: seat, a back leaning a little, four legs. The back is away from the table.
   function chairsInstanced(g, chairs, color) {
     if (!chairs.length) return;
-    const base = new T.InstancedMesh(geo.box, mat(color), chairs.length);
-    const back = new T.InstancedMesh(geo.box, mat(P.shade(color, -0.25)), chairs.length);
-    const m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
-    chairs.forEach((ch, i) => {
-      const a = -(ch.a + Math.PI / 2);
-      q.setFromAxisAngle(up, a);
-      m.compose(new T.Vector3(ch.x, 0.235, ch.y), q, new T.Vector3(0.44, 0.47, 0.44));
-      base.setMatrixAt(i, m);
-      // the back sits on the side away from the table
-      const bx = ch.x + Math.sin(a) * 0.19, bz = ch.y + Math.cos(a) * 0.19;
-      m.compose(new T.Vector3(bx, 0.72, bz), q, new T.Vector3(0.44, 0.5, 0.06));
-      back.setMatrixAt(i, m);
-    });
-    for (const im of [base, back]) { im.castShadow = true; im.receiveShadow = true; g.add(im); g.userData.dispose.push(im); }
+    const up = new T.Vector3(0, 1, 0), side = new T.Vector3(1, 0, 0);
+    const seats = [], backs = [], legs = [];
+    const at = (ch, q, x, y, z) => new T.Vector3(x, y, z).applyQuaternion(q).add(new T.Vector3(ch.x, 0, ch.y));
+    for (const ch of chairs) {
+      const q = new T.Quaternion().setFromAxisAngle(up, -(ch.a + Math.PI / 2));
+      seats.push([at(ch, q, 0, 0.44, 0), q, new T.Vector3(0.44, 0.035, 0.42)]);
+      const qb = q.clone().multiply(new T.Quaternion().setFromAxisAngle(side, 0.16));
+      backs.push([at(ch, q, 0, 0.67, 0.22), qb, new T.Vector3(0.42, 0.42, 0.035)]);
+      for (const [lx, lz] of [[-0.19, -0.18], [0.19, -0.18], [-0.19, 0.18], [0.19, 0.18]]) legs.push([at(ch, q, lx, 0.22, lz), q, new T.Vector3(0.035, 0.44, 0.035)]);
+    }
+    instanced(g, color, seats);
+    instanced(g, color, backs);
+    instanced(g, P.shade(color, 0.08), legs);
+  }
+
+  // Tablones on trestles: a board on top and, under each end, a caballete opened like an A.
+  function trestles(g, segs, d, color) {
+    const q0 = new T.Quaternion(), side = new T.Vector3(1, 0, 0);
+    const boards = [], legs = [], bars = [];
+    for (const [x0, x1] of segs) {
+      const len = x1 - x0 - 0.02, cx = (x0 + x1) / 2;
+      boards.push([new T.Vector3(cx, 0.73, 0), q0, new T.Vector3(len, 0.035, d)]);
+      for (const ex of [x0 + 0.35, x1 - 0.35]) {
+        bars.push([new T.Vector3(ex, 0.69, 0), q0, new T.Vector3(0.07, 0.05, d * 0.9)]);
+        for (const s of [-1, 1]) {
+          const q = new T.Quaternion().setFromAxisAngle(side, s * 0.2);
+          legs.push([new T.Vector3(ex, 0.34, s * d * 0.32), q, new T.Vector3(0.05, 0.7, 0.05)]);
+        }
+      }
+    }
+    instanced(g, color, boards);
+    instanced(g, '#6b5640', bars);
+    instanced(g, '#6b5640', legs);
   }
 
   View3D.prototype.build = function (it) {
@@ -223,9 +254,11 @@
         break;
       }
       case 'tent': {
-        for (const [x, z] of P.posts(w, d)) add(g, geo.post, '#9a9a9a', null, 0.1, h * 0.72, 0.1, x, h * 0.36, z);
-        const rh = h * 0.28;
-        add(g, geo.pyr, col, roofOpt({ side: true }), w, rh, d, 0, h * 0.72 + rh / 2, 0);
+        const k = P.modules(it), mw = w / k, rh = h * 0.28;
+        // without roofs a tent still shows, see-through, so its color reads from above
+        const roofOpt = (base) => (app.showRoofs ? base : { ...base, opacity: 0.45, noShadow: true });
+        for (const [x, z] of P.tentPosts(it)) add(g, geo.post, '#9a9a9a', null, 0.1, h * 0.72, 0.1, x, h * 0.36, z);
+        for (let i = 0; i < k; i++) add(g, geo.pyr, col, roofOpt({ side: true }), mw, rh, d, -hw + mw * (i + 0.5), h * 0.72 + rh / 2, 0);
         box(g, w, 0.3, 0.02, 0, h * 0.72 - 0.3, -hd, col, roofOpt({ side: true })); box(g, w, 0.3, 0.02, 0, h * 0.72 - 0.3, hd, col, roofOpt({ side: true }));
         box(g, 0.02, 0.3, d, -hw, h * 0.72 - 0.3, 0, col, roofOpt({ side: true })); box(g, 0.02, 0.3, d, hw, h * 0.72 - 0.3, 0, col, roofOpt({ side: true }));
         break;
@@ -255,19 +288,23 @@
         if (t.shape === 'roundTable') {
           add(g, geo.cyl, col, null, w, 0.74, d, 0, 0.37, 0);
           add(g, geo.cyl, P.shade(col, -0.06), null, w + 0.04, 0.02, d + 0.04, 0, 0.75, 0);
+        } else if (t.trestle) {
+          trestles(g, [[-hw, hw]], d, col);
         } else {
           box(g, w, 0.74, d, 0, 0, 0, col);
         }
-        // a small red centerpiece with a candle
-        add(g, geo.cyl, '#b3202a', null, 0.22, 0.08, 0.22, 0, 0.8, 0);
-        add(g, geo.cyl, '#fff3c4', app.night ? { emissive: '#ffb347', ei: 1.5 } : null, 0.05, 0.16, 0.05, 0, 0.92, 0);
-        chairsInstanced(g, P.chairs(it), '#8a5a33');
+        if (!t.trestle) {
+          // a small red centerpiece with a candle
+          add(g, geo.cyl, '#b3202a', null, 0.22, 0.08, 0.22, 0, 0.8, 0);
+          add(g, geo.cyl, '#fff3c4', app.night ? { emissive: '#ffb347', ei: 1.5 } : null, 0.05, 0.16, 0.05, 0, 0.92, 0);
+        }
+        chairsInstanced(g, P.chairs(it), '#1e1e1e');
         if (app.show3dLabels && it.label) this.label(g, (/^Mesa (\d+)$/.exec(it.label) || [])[1] || it.label, 1.7, 0.45);
         break;
       }
       case 'tableRow': {
-        for (const [x0, x1] of P.rowTablones(it)) box(g, x1 - x0 - 0.02, 0.74, d, (x0 + x1) / 2, 0, 0, col);
-        chairsInstanced(g, P.chairs(it), '#8a5a33');
+        trestles(g, P.rowTablones(it), d, col);
+        chairsInstanced(g, P.chairs(it), '#1e1e1e');
         if (app.show3dLabels && it.label) this.label(g, it.label, 2, 0.8);
         break;
       }

@@ -249,14 +249,21 @@
         return;
       }
       case 'tent': {
-        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(-hw, -hd, w, d);
-        ctx.strokeStyle = '#8a8a8a'; ctx.lineWidth = 0.06; ctx.strokeRect(-hw, -hd, w, d);
+        const k = P.modules(it), mw = w / k;
+        ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.fillRect(-hw, -hd, w, d); ctx.globalAlpha = 1;
+        ctx.strokeStyle = shade(col, -0.35); ctx.lineWidth = 0.06; ctx.strokeRect(-hw, -hd, w, d);
         ctx.setLineDash([0.3, 0.3]); ctx.beginPath();
-        ctx.moveTo(-hw, -hd); ctx.lineTo(hw, hd); ctx.moveTo(hw, -hd); ctx.lineTo(-hw, hd); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = '#666';
-        for (const [x, y] of posts(w, d)) ctx.fillRect(x - 0.08, y - 0.08, 0.16, 0.16);
+        for (let i = 0; i < k; i++) {
+          const x0 = -hw + i * mw, x1 = x0 + mw;
+          ctx.moveTo(x0, -hd); ctx.lineTo(x1, hd); ctx.moveTo(x1, -hd); ctx.lineTo(x0, hd);
+          if (i) { ctx.moveTo(x0, -hd); ctx.lineTo(x0, hd); }
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#555';
+        for (const [x, y] of P.tentPosts(it)) ctx.fillRect(x - 0.08, y - 0.08, 0.16, 0.16);
         ctx.restore();
-        this.text(it, label || t.name, 0, -hd + Math.min(0.8, d * 0.15), Math.min(0.9, d * 0.12, (w * 1.6) / Math.max(4, (label || t.name).length)), '#555', {});
+        const name = label || (t.modular ? '' : t.name);
+        if (name) this.text(it, name, 0, -hd + Math.min(0.8, d * 0.15), Math.min(0.9, d * 0.12, (w * 1.6) / Math.max(4, name.length)), '#444', {});
         return;
       }
       case 'wall': {
@@ -287,11 +294,11 @@
       }
       case 'roundTable':
       case 'rectTable': {
-        ctx.fillStyle = '#7a5230';
+        ctx.fillStyle = '#2b2b2b';
         for (const ch of P.chairs(it)) {
           ctx.save(); ctx.translate(ch.x, ch.y); ctx.rotate(ch.a + Math.PI / 2);
           ctx.fillRect(-0.21, -0.21, 0.42, 0.42);
-          ctx.fillStyle = '#5a3a20'; ctx.fillRect(-0.21, 0.13, 0.42, 0.08); ctx.fillStyle = '#7a5230';
+          ctx.fillStyle = '#000000'; ctx.fillRect(-0.21, 0.13, 0.42, 0.08); ctx.fillStyle = '#2b2b2b';
           ctx.restore();
         }
         ctx.fillStyle = col; ctx.strokeStyle = '#8c8c8c'; ctx.lineWidth = Math.max(0.03, px);
@@ -308,14 +315,14 @@
       }
       case 'tableRow': {
         if (s > 4) {
-          ctx.fillStyle = '#7a5230';
+          ctx.fillStyle = '#2b2b2b';
           for (const ch of P.chairs(it)) {
             ctx.save(); ctx.translate(ch.x, ch.y); ctx.rotate(ch.a + Math.PI / 2);
             ctx.fillRect(-0.2, -0.2, 0.4, 0.4);
             ctx.restore();
           }
         } else {
-          ctx.fillStyle = 'rgba(122,82,48,0.55)';
+          ctx.fillStyle = 'rgba(30,30,30,0.55)';
           ctx.fillRect(-hw, -hd - 0.6, w, 0.5); ctx.fillRect(-hw, hd + 0.1, w, 0.5);
         }
         ctx.fillStyle = col; ctx.strokeStyle = '#8c8c8c'; ctx.lineWidth = Math.max(0.03, px);
@@ -323,7 +330,7 @@
         ctx.restore();
         const g = P.guests(it).length;
         if (label) this.text(it, label, 0, 0, Math.min(0.85, d * 0.7, (w * 1.4) / Math.max(3, label.length)), '#333', {});
-        this.text(it, `${g ? g + '/' : ''}${it.seats} personas`, 0, hd + 1.35, 0.6, g > it.seats ? ACCENT : '#2c5a8a', { bold: false, halo: 'rgba(255,255,255,0.8)' });
+        if (it.seats) this.text(it, `${g ? g + '/' : ''}${it.seats} personas`, 0, hd + 1.35, 0.6, g > it.seats ? ACCENT : '#2c5a8a', { bold: false, halo: 'rgba(255,255,255,0.8)' });
         return;
       }
       case 'chair': {
