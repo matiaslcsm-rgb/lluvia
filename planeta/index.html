@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plano · Club Planeta</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 6 82 86H18z' fill='%231f6b3a'/%3E%3Ccircle cx='50' cy='10' r='8' fill='%23ffd23f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="planeta.css">
+</head>
+<body class="v-both">
+  <header id="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">★</span>
+      <input id="planName" spellcheck="false" aria-label="Nombre del plano">
+    </div>
+    <div class="seg" id="viewSeg" role="group" aria-label="Vista">
+      <button data-view="2d">2D</button>
+      <button data-view="both">2D + 3D</button>
+      <button data-view="3d">3D</button>
+    </div>
+    <div class="tools">
+      <button id="undoBtn" title="Deshacer (Ctrl+Z)">↶</button>
+      <button id="redoBtn" title="Rehacer (Ctrl+Y)">↷</button>
+      <span class="sep"></span>
+      <button id="measureBtn" class="toggle" title="Medir distancias (M)">📏 Medir</button>
+      <button id="snapBtn" class="toggle" title="Acomodar cada medio metro (mantené Alt para soltar)">🧲 Imán</button>
+      <button id="gridBtn" class="toggle" title="Cuadrícula">▦ Grilla</button>
+      <span class="sep"></span>
+      <details class="menu">
+        <summary>Archivo ▾</summary>
+        <div class="menu-list">
+          <button id="saveFile">💾 Guardar archivo del plano</button>
+          <button id="openFile">📂 Abrir archivo del plano</button>
+          <button id="exportPng">🖼️ Bajar imagen del plano (2D)</button>
+          <button id="export3d">🎥 Bajar imagen de la vista 3D</button>
+          <button id="printBtn">🖨️ Imprimir</button>
+          <hr>
+          <button id="loadSketch">↺ Volver al croquis de este año</button>
+          <button id="newEmpty">✚ Plano vacío</button>
+        </div>
+      </details>
+      <button id="helpBtn" title="Cómo se usa">?</button>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    <input type="file" id="bgInput" accept="image/*" hidden>
+  </header>
+
+  <aside id="palette">
+    <input id="search" type="search" placeholder="Buscar (mesa, escenario...)" aria-label="Buscar en el catálogo">
+    <div id="catalog"></div>
+    <p class="tip">Hacé clic para poner en el centro, o arrastralo al plano.</p>
+  </aside>
+
+  <main id="views">
+    <section id="pane2d" class="pane">
+      <canvas id="c2d" tabindex="0" aria-label="Plano en 2D"></canvas>
+      <div class="pane-tag">2D</div>
+      <div class="pane-tools">
+        <button id="fit2d" title="Ver todo (F)">⤢ Ver todo</button>
+      </div>
+    </section>
+    <section id="pane3d" class="pane">
+      <canvas id="c3d" aria-label="Vista en 3D"></canvas>
+      <div class="pane-tag">3D</div>
+      <div class="pane-tools cam" id="camTools">
+        <button data-cam="orbit" title="Girar alrededor: arrastrá para girar, clic derecho para deslizar, rueda para acercar">🛰️ Órbita</button>
+        <button data-cam="free" title="Volar: WASD para moverte, E/Q subir y bajar, arrastrá para mirar">🕊️ Libre</button>
+        <button data-cam="walk" title="Recorrer a la altura de una persona: WASD y arrastrar para mirar">🚶 Persona</button>
+        <button id="fit3d" title="Ver todo">⤢</button>
+        <label><input type="checkbox" id="roofs"> Techos</label>
+        <label><input type="checkbox" id="night"> Noche</label>
+        <label><input type="checkbox" id="labels3d"> Nombres</label>
+      </div>
+      <div class="hint" id="hint3d"></div>
+    </section>
+  </main>
+
+  <aside id="side">
+    <section id="props" class="card"></section>
+    <section id="summary" class="card"></section>
+    <section id="bgPanel" class="card"></section>
+  </aside>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="help">
+    <h2>Cómo se usa</h2>
+    <div class="help-grid">
+      <div>
+        <h3>Plano 2D</h3>
+        <ul>
+          <li><b>Mover el plano:</b> arrastrá en un lugar vacío. <b>Acercar:</b> rueda del mouse.</li>
+          <li><b>Elegir algo:</b> clic. Con <kbd>Shift</kbd> elegís varios, o arrastrá con <kbd>Shift</kbd> para encerrarlos.</li>
+          <li><b>Mover:</b> arrastralo. <b>Girar:</b> el círculo de arriba, o <kbd>R</kbd> (15°) y <kbd>Shift</kbd>+<kbd>R</kbd> (90°).</li>
+          <li><b>Cambiar el tamaño:</b> los cuadraditos de las esquinas (con <kbd>Shift</kbd> mantiene la forma).</li>
+          <li><b>Imán:</b> acomoda cada medio metro. Mantené <kbd>Alt</kbd> para moverlo libre.</li>
+          <li><b>Medir:</b> <kbd>M</kbd> y arrastrá. Con <kbd>Shift</kbd> la línea queda derecha.</li>
+          <li>Lo que tiene candado no se mueve: destrabalo en el panel de la derecha.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Vista 3D</h3>
+        <ul>
+          <li><b>Órbita:</b> arrastrá para girar, clic derecho para deslizar, rueda para acercar.</li>
+          <li><b>Libre:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para moverte, <kbd>E</kbd>/<kbd>Q</kbd> para subir y bajar, arrastrá para mirar, <kbd>Shift</kbd> para ir rápido.</li>
+          <li><b>Persona:</b> caminás a la altura de los ojos para ver cómo queda desde una mesa.</li>
+          <li>Doble clic en algo para acercarte. También se arrastra en el piso.</li>
+        </ul>
+        <h3>Atajos</h3>
+        <ul>
+          <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> deshacer, <kbd>Ctrl</kbd>+<kbd>Y</kbd> rehacer.</li>
+          <li><kbd>Ctrl</kbd>+<kbd>D</kbd> duplicar (una columna se copia al costado), <kbd>Supr</kbd> borrar.</li>
+          <li><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd> copiar y pegar, flechas para correr de a 10 cm (con <kbd>Shift</kbd>, de a 1 m).</li>
+        </ul>
+        <h3>Se guarda solo</h3>
+        <p>El plano queda guardado en este navegador. Para pasárselo a otro, usá <b>Archivo → Guardar archivo</b> y que lo abra con <b>Abrir archivo</b>.</p>
+      </div>
+    </div>
+    <form method="dialog"><button>Listo</button></form>
+  </dialog>
+
+  <script src="../lib/three.min.js"></script>
+  <script src="catalog.js"></script>
+  <script src="plan.js"></script>
+  <script src="view2d.js"></script>
+  <script src="view3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

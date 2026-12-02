@@ -36,6 +36,13 @@ El visor del mapa está en `mapa/index.html` (en la web: `/lluvia/mapa/`). Sirve
 118.532 edificios, el terreno y los lugares, y para ver cada edificio piso por piso. Cómo se arma está en
 [`docs/MAPA.md`](docs/MAPA.md).
 
+## Plano de Club Planeta (cena navideña)
+Aparte del juego, en `planeta/index.html` hay un plano para armar la cena navideña del 19 de diciembre en Club Planeta: 2D y 3D a la vez, con
+cámara libre, para mover y editar mesas, escenario, barras, parrilla y todo lo demás. Arranca con el croquis de este año
+(cinco columnas de tablones de 2,44 × 1,22 m, de a 6 tablones, un corte y 6 más, con 8 personas por tablón). Se puede cargar una captura
+satelital del predio de fondo y ponerla a escala. Se abre con doble clic en `planeta/index.html` (no hace falta instalar
+nada ni tener internet). Lo que se cambia queda guardado en el navegador; para pasarlo a otro se usa Archivo → Guardar archivo.
+
 ## Datos del mapa
 - Calles, plazas y edificios: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
 - Edificios, lugares, uso del suelo y agua: [Overture Maps Foundation](https://overturemaps.org) (ODbL). Los

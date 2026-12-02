@@ -22,6 +22,8 @@ const tests = [];
 const context = vm.createContext({ console, performance, assert, test: (name, fn) => tests.push([name, fn]) });
 for (const s of scripts) vm.runInContext(fs.readFileSync(path.join(root, s), 'utf8'), context, { filename: s });
 if (!real) vm.runInContext("Lluvia.data.city.home = 'prueba';", context);
+// The Club Planeta planner (planeta/) is apart from the game; its model has no screen code and is tested here too.
+for (const s of ['planeta/catalog.js', 'planeta/plan.js']) vm.runInContext(fs.readFileSync(path.join(root, s), 'utf8'), context, { filename: s });
 const dirs = [''].concat(process.env.CLASICO ? ['clasico'] : []);
 for (const d of dirs) {
   for (const f of fs.readdirSync(path.join(__dirname, d)).filter((f) => f.endsWith('.test.js')).sort()) {
